@@ -16,6 +16,7 @@ end
 
 local isMidnight = sArenaMixin.isMidnight
 local playerKick = GetInterruptSpell()
+local kickOnCooldown = false
 
 function sArenaMixin:UpdateShadowWordDeathInterrupt()
     local enabled = self.db and self.db.profile.includeShadowWordDeath
@@ -57,11 +58,15 @@ function sArenaMixin:UpdateInterruptTracking()
     end
     if playerKick then
         if isMidnight then
-            local cooldownInfo = C_Spell.GetSpellCooldownDuration(playerKick)
-            if cooldownInfo then
-                self.interruptIcon.cooldown:SetCooldownFromDurationObject(cooldownInfo)
-                self.interruptReady = not self.interruptIcon.cooldown:IsShown()
+            if kickOnCooldown and not C_Spell.GetSpellCooldown(playerKick).isActive then
+                kickOnCooldown = false
             end
+            if kickOnCooldown then
+                self.interruptIcon.cooldown:SetCooldownFromDurationObject(C_Spell.GetSpellCooldownDuration(playerKick, true))
+            else
+                self.interruptIcon.cooldown:Clear()
+            end
+            self.interruptReady = not kickOnCooldown
         else
             local cooldownInfo = C_Spell.GetSpellCooldown(playerKick)
             if cooldownInfo then
@@ -77,6 +82,7 @@ function sArenaMixin:InterruptTracker()
     self.interruptIcon = CreateFrame("Frame")
     self.interruptIcon.cooldown = CreateFrame("Cooldown", nil, self.interruptIcon, "CooldownFrameTemplate")
     self.interruptIcon.cooldown:HookScript("OnCooldownDone", function()
+        kickOnCooldown = false
         self.interruptReady = true
         self:UpdateCastbarInterruptStatus()
     end)
@@ -95,7 +101,13 @@ function sArenaMixin:InterruptTracker()
     cooldownFrame:RegisterEvent("SPELL_UPDATE_USABLE")
     cooldownFrame:SetScript("OnEvent", function(frame, event, spellID)
         if event == "SPELL_UPDATE_COOLDOWN" then
-            if spellID ~= playerKick then return end
+            if not playerKick or spellID ~= playerKick then return end
+            if isMidnight then
+                local info = C_Spell.GetSpellCooldown(playerKick)
+                if info.isActive and info.isOnGCD == false then
+                    kickOnCooldown = true
+                end
+            end
             self:UpdateInterruptTracking()
             self:UpdateCastbarInterruptStatus()
         else

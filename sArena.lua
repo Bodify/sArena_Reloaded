@@ -516,6 +516,7 @@ function sArenaMixin:OnEvent(event, ...)
         self:UpdatePlayerSpec()
         self:SetupGrayTrinket()
         self:AddMasqueSupport()
+        self:RegisterFrameSortHealers()
 
         if sArena_ReloadedDB.reOpenOptions then
             sArena_ReloadedDB.reOpenOptions = nil

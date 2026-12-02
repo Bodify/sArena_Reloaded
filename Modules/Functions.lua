@@ -1096,12 +1096,58 @@ function sArenaMixin:EnsurePvPClassColorCVar()
 end
 
 function sArenaMixin:TrinketGlowHealerOnly()
-    return self.db.profile.trinketUseGlowHealerOnly and not self:IsArenaSpecSecret()
+    return self.db.profile.trinketUseGlowHealerOnly and self:CanKnowHealer()
+end
+
+function sArenaMixin:HasFrameSortEnemyApi()
+    return FrameSortApi and FrameSortApi.v3 and FrameSortApi.v3.Enemy and true or false
+end
+
+function sArenaMixin:CanKnowHealer()
+    return not self:IsArenaSpecSecret() or self:HasFrameSortEnemyApi()
+end
+
+function sArenaMixin:HealerOptionDesc(desc)
+    if not self:IsArenaSpecSecret() then return desc end
+    local note = self:HasFrameSortEnemyApi() and L["FrameSort_HealerMark"] or ("|cffff4040" .. L["FrameSort_Required"] .. "|r")
+    return desc .. "\n\n" .. note
+end
+
+function sArenaMixin:FrameSortNoteHidden()
+    return not self:IsArenaSpecSecret() or self:HasFrameSortEnemyApi()
+end
+
+function sArenaMixin:UpdateFrameSortHealers(assignments)
+    local marked = {}
+    for _, entry in ipairs(assignments) do
+        if entry.Source == "Manual" and entry.Role == "HEALER" then
+            marked[entry.Unit] = true
+        end
+    end
+    for i = 1, self.maxArenaOpponents do
+        local frame = self["arena" .. i]
+        local isMarked = marked[frame.unit]
+        if frame.frameSortHealer ~= isMarked then
+            frame.frameSortHealer = isMarked
+            frame:UpdateAuraHighlightEnabled()
+        end
+    end
+end
+
+function sArenaMixin:RegisterFrameSortHealers()
+    if not self:IsArenaSpecSecret() or not self:HasFrameSortEnemyApi() then return end
+    FrameSortApi.v3.Enemy:RegisterAssignmentsChangedCallback(function(assignments)
+        self:UpdateFrameSortHealers(assignments)
+    end)
+end
+
+function sArenaFrameMixin:IsHealer()
+    return self.isHealer or self.frameSortHealer or (self.parent.testMode and self.testIsHealer)
 end
 
 function sArenaMixin:AuraHighlightHealerOnly()
     local ah = self.db.profile.auraHighlight
-    return ah and ah.onlyOnHealer and not self:IsArenaSpecSecret()
+    return ah and ah.onlyOnHealer and self:CanKnowHealer()
 end
 
 -- function sArenaMixin:ToggleObjectivesFrame(instanceType)
@@ -1867,7 +1913,7 @@ function sArenaFrameMixin:HookMidnightTrinket()
             if not self.Trinket.Cooldown:IsShown() then
 
                 if db and db.profile.playTrinketSound then
-                    local isHealer = self.isHealer
+                    local isHealer = self:IsHealer()
                     local fileID = isHealer and db.profile.healerTrinketSoundFileID or db.profile.trinketSoundFileID
                     local soundName = isHealer and (db.profile.healerTrinketSoundName or "Lossa Trinket") or (db.profile.trinketSoundName or "Lossa Trinket")
                     local channel = db.profile.trinketSoundChannel or "Master"
@@ -1881,7 +1927,7 @@ function sArenaFrameMixin:HookMidnightTrinket()
                     end
                 end
 
-                if db and db.profile.trinketUseGlow and (not self.parent:TrinketGlowHealerOnly() or self.isHealer) then
+                if db and db.profile.trinketUseGlow and (not self.parent:TrinketGlowHealerOnly() or self:IsHealer()) then
                     local glowColor = db.profile.trinketUseGlowColorEnabled and db.profile.trinketUseGlowColor or nil
                     LCG.ButtonGlow_Start(self.Trinket, glowColor)
                     if self.trinketGlowTimer then self.trinketGlowTimer:Cancel() end

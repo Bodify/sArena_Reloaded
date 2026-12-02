@@ -7339,15 +7339,14 @@ function sArenaMixin:BuildOptionsTable()
                                     end,
                                 },
                                 onlyOnHealer = {
-                                    hidden = function(info) return info.handler:IsArenaSpecSecret() end,
                                     order = 1.1,
                                     name = L["AuraHighlight_OnlyOnHealer"],
-                                    desc = L["AuraHighlight_OnlyOnHealer_Desc"],
+                                    desc = function(info) return info.handler:HealerOptionDesc(L["AuraHighlight_OnlyOnHealer_Desc"]) end,
                                     type = "toggle",
                                     width = "normal",
                                     disabled = function(info)
                                         local ah = info.handler.db.profile.auraHighlight
-                                        return not (ah and ah.enabled)
+                                        return not (ah and ah.enabled) or not info.handler:CanKnowHealer()
                                     end,
                                     get = function(info)
                                         local ah = info.handler.db.profile.auraHighlight
@@ -7359,6 +7358,13 @@ function sArenaMixin:BuildOptionsTable()
                                         profile.auraHighlight.onlyOnHealer = val
                                         info.handler:RefreshAllAuraHighlights()
                                     end,
+                                },
+                                frameSortNote = {
+                                    order = 1.2,
+                                    name = function() return "|cff888888" .. L["FrameSort_Required_Note"] .. "|r" end,
+                                    type = "description",
+                                    width = "full",
+                                    hidden = function(info) return info.handler:FrameSortNoteHidden() end,
                                 },
                                 categoriesGroup = {
                                     order = 2,
@@ -9715,6 +9721,13 @@ function sArenaMixin:BuildOptionsTable()
                             name = L["Category_Trinkets"],
                             type = "group",
                             args = {
+                                frameSortNote = {
+                                    order = 0.5,
+                                    name = function() return "|cff888888" .. L["FrameSort_Required_Note"] .. "|r" end,
+                                    type = "description",
+                                    width = "full",
+                                    hidden = function(info) return info.handler:FrameSortNoteHidden() end,
+                                },
                                 trinketSound = {
                                     order = 1,
                                     name = L["Option_TrinketSound"],
@@ -9808,15 +9821,14 @@ function sArenaMixin:BuildOptionsTable()
                                             width = "full",
                                         },
                                         healerTrinketSoundName = {
-                                            hidden = function(info) return info.handler:IsArenaSpecSecret() end,
                                             order = 4,
                                             width = 1.3,
                                             name = L["Option_HealerTrinketSoundName"],
-                                            desc = L["Option_HealerTrinketSoundName_Desc"],
+                                            desc = function(info) return info.handler:HealerOptionDesc(L["Option_HealerTrinketSoundName_Desc"]) end,
                                             type = "select",
                                             dialogControl = "LSM30_Sound",
                                             values = SoundValues,
-                                            disabled = function(info) return not info.handler.db.profile.playTrinketSound end,
+                                            disabled = function(info) return not info.handler.db.profile.playTrinketSound or not info.handler:CanKnowHealer() end,
                                             get = function(info) return info.handler.db.profile.healerTrinketSoundName end,
                                             set = function(info, val)
                                                 info.handler.db.profile.healerTrinketSoundName = val
@@ -9826,13 +9838,12 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         healerTrinketSoundFileID = {
-                                            hidden = function(info) return info.handler:IsArenaSpecSecret() end,
                                             order = 5,
                                             name = L["Option_HealerTrinketSoundFileID"],
-                                            desc = L["Option_HealerTrinketSoundFileID_Desc"],
+                                            desc = function(info) return info.handler:HealerOptionDesc(L["Option_HealerTrinketSoundFileID_Desc"]) end,
                                             type = "input",
                                             width = 1.3,
-                                            disabled = function(info) return not info.handler.db.profile.playTrinketSound end,
+                                            disabled = function(info) return not info.handler.db.profile.playTrinketSound or not info.handler:CanKnowHealer() end,
                                             get = function(info)
                                                 local val = info.handler.db.profile.healerTrinketSoundFileID
                                                 return (val and val ~= 0) and tostring(val) or ""
@@ -9867,7 +9878,7 @@ function sArenaMixin:BuildOptionsTable()
                                                         local healerOnly = info.handler:TrinketGlowHealerOnly()
                                                         for i = 1, info.handler.maxArenaOpponents do
                                                             local frame = info.handler["arena" .. i]
-                                                            if frame and frame.Trinket and frame.Trinket:IsVisible() and (not healerOnly or frame.isHealer) then
+                                                            if frame and frame.Trinket and frame.Trinket:IsVisible() and (not healerOnly or frame:IsHealer()) then
                                                                 LCG.ButtonGlow_Start(frame.Trinket, color)
                                                                 if frame.trinketGlowTimer then frame.trinketGlowTimer:Cancel() end
                                                                 frame.trinketGlowTimer = C_Timer.NewTimer(1, function()
@@ -9881,13 +9892,12 @@ function sArenaMixin:BuildOptionsTable()
                                             end,
                                         },
                                         trinketUseGlowHealerOnly = {
-                                            hidden = function(info) return info.handler:IsArenaSpecSecret() end,
                                             order = 2,
                                             name = L["Option_TrinketUseGlowHealerOnly"],
-                                            desc = L["Option_TrinketUseGlowHealerOnly_Desc"],
+                                            desc = function(info) return info.handler:HealerOptionDesc(L["Option_TrinketUseGlowHealerOnly_Desc"]) end,
                                             type = "toggle",
                                             width = "normal",
-                                            disabled = function(info) return not info.handler.db.profile.trinketUseGlow end,
+                                            disabled = function(info) return not info.handler.db.profile.trinketUseGlow or not info.handler:CanKnowHealer() end,
                                             get = function(info) return info.handler.db.profile.trinketUseGlowHealerOnly end,
                                             set = function(info, val)
                                                 info.handler.db.profile.trinketUseGlowHealerOnly = val
@@ -9915,7 +9925,7 @@ function sArenaMixin:BuildOptionsTable()
                                                         local glowColor = val and info.handler.db.profile.trinketUseGlowColor or nil
                                                         for i = 1, info.handler.maxArenaOpponents do
                                                             local frame = info.handler["arena" .. i]
-                                                            if frame and frame.Trinket and frame.Trinket:IsVisible() and (not healerOnly or frame.isHealer) then
+                                                            if frame and frame.Trinket and frame.Trinket:IsVisible() and (not healerOnly or frame:IsHealer()) then
                                                                 LCG.ButtonGlow_Start(frame.Trinket, glowColor)
                                                                 if frame.trinketGlowTimer then frame.trinketGlowTimer:Cancel() end
                                                                 frame.trinketGlowTimer = C_Timer.NewTimer(1, function()
@@ -9947,7 +9957,7 @@ function sArenaMixin:BuildOptionsTable()
                                                         local healerOnly = info.handler:TrinketGlowHealerOnly()
                                                         for i = 1, info.handler.maxArenaOpponents do
                                                             local frame = info.handler["arena" .. i]
-                                                            if frame and frame.Trinket and frame.Trinket:IsVisible() and (not healerOnly or frame.isHealer) then
+                                                            if frame and frame.Trinket and frame.Trinket:IsVisible() and (not healerOnly or frame:IsHealer()) then
                                                                 LCG.ButtonGlow_Start(frame.Trinket, { r, g, b, a })
                                                                 if frame.trinketGlowTimer then frame.trinketGlowTimer:Cancel() end
                                                                 frame.trinketGlowTimer = C_Timer.NewTimer(1, function()

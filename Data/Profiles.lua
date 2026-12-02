@@ -84,6 +84,12 @@ sArenaMixin.streamProfiles = {
         importString = "!sArena:DEvtSTXXv4itkrsr)JSLKLySDSSRTRDQnHOKO(PnUPHIw)e)hljHJCrbYmC3HCxOL7Sy2LswUNkrQJ6pNeqZPCOvqPafWNeAVLtcTNsp8QAVeaFsxkkqVe1GeGcxG(Mz3vKu2P)DWYl35TZ8EFVV337nDn52ocEvtl29O1zI8SQ0gwE50PE01F19SORXB4vI55zAxZ9jBMZY8Xp(TemB66dCrDXkBwHl0zIsMpMviYyPZMZH7(WmY)U0tJMZfF9nAwLB7jniLW1HQH7ZX2VMGVQNrEtbtZZKBNOIaxGAnxrxnQflc0Bki2zFfi(t725CcMh7rEneSfy4AIzTOUUL8OAlFFBR1iWXlejt6SnDDyAlQXTNeoEei2Fa)231PFpHP9YmVznfAwSCkp1aoAKk6MO5wZjnn8KUESnQkqayo0z3OGG7X9wZHbX3AGMbhV7KodvJzZeul849A4MJkk7V0EUkizKaWZzad2xTrLqVYH56mKg11RcvCy7GHGyxkUiW370jJkw1uVgZZDU99Oc8HfT1n1OECXKsGy00ZaX6cI31(A86vOVWQt6V6Ev5AnC7yXOJME6S(R6mOdv4Tw5o3F3GTykFJGKxZ5KAYuHe0NlidpOqgtyOu1j1YmMtaECxoc82bHNlrTd3jbgyByIFCjvkVigyEg)6kA6YndgOzDtHGly6g7iX)qg4P30gtsVLTMbxK7o3AUYfxIkwRX6djjJqpkoOA)FE3qIzKaxYJbhnbCS5cD)EpNA937OWjcipzG(8znxhH4VFxibbo1Hn37eq)WaWvpnCn41HbNeonMMggsbVQmD9zqY5HZ4NQ8T)tGlwf(AyO(X4psjb4mPhllCPiWL)9WzNdoN)jQGYxRZChC(2wBK2E(kWaBRGCtneIDnGl)EjGlCUkgmZAgEpe(6K9C4RYe4IlOEv)i9n1oQs2Y8gcB2AR3Fh40XqCkkKitN4uaFdpZF(by04HyuwiE2qeY3Wus7KGdwR8ciZVlEiUeSLVZxv0p9)HOp51GlKkevVUKb1JVRnMcv)Ts4bHa4QxbUwXIlo)cL3wHg(Cfy0nky(iMf1JPV(RPSvrj6ot6rNyMWS2ej8dymznA2xKvCXvuh(srMgp04plMVLJpEtjnUak5Lq5k)fjBqbidCMn0eChzjIlztxvHUSm4k72WLvGj0y2E0AmYMuRvPR5wYGVkXN71PF9NtUPMb1UMsDICiq25K6cvSL7aP4UHyFUpWFOn6pbxEGKsu6LKeI8Vpb40NG5yr1yZgw1tG09dx3yFNop8iiNeUX7IeTNajEtOh87VHtFEgMAl3MBsuCUtaX)B9G8oN(CXyVeQHFxQnvcryICovTwgy0DKYPEgHzY9KA937aza413yElQUzdtxJ1pdESFXUvq)C58fdv8LCVLqg)uijFt5bLVO)rGh8G6IzrsrnUynPZF)QvDr51Edkr2xx4VjZBXxfxZyVkczLvR9(nmG4l1DMjYKEI9X2k0kwSdwCFmOTBlMnGe38aLOPv5Kck3koMMgBc8vHSVmVe23P64dXuYah3xt6aCc(24)Et85SxbMKatrKeXdvrgYHJo24Ocq8tgWHZcJNurE)u0NIo9uibpOEQdznmshDCum4)D6d8njOEvViFrYAKmKhcttGBsKb)4zMk9eBReQkY8OMwQHlq6Z3srFopKmPmjEl04ZgRnzQZdXSq8zRxwz7pdp1p(iTjvfymc1Zif)ufOrtPWhNtPoBQqFe)ZhLqHHrszhDShzSq1(Z0Xo(xdHdF1O2L1KnxAblTV(HK2U4haXE6ReAYL)mmj5CsuKWV15S(tkGTohpcCPacs8Nfpu45HDbx4BeMWUPudCNWAe1Kz(D3LvsQ4CwEDCqmV1pncYFGQ6azz3swoiH74FypqoIeYXQ32yRy0(gy0(Bo6Hb7GExiLAsjLAPOtmv6ShIXg8XBHTrD6Vq5rkrTDh5EuSf)QJKJBPdxDYTdNhkWJNjlC3wEUppErKh)2VywqwCpoe)VlrszUyUaGuM9WcsDY)Tjf1o(DjTOSxbUVKMIOlISx8xTRRzDhlwq(iSyDk4YFISQ62sYC0XMbJ(ljJBSO6esCjZe4J3Pqe5)jj8rt5Z19hXYFq62ND56XcND5eTMDbhYvLQW1)JQmqKqM(hIV6JAH3Tzy04(08lD2DQywBbLkQYVpCB6T61VBr7F8V8)NQ8KNdUW1c7s)m8vp)vAVl9h5tsnGR2Ru5vo6RPASD3cbt2J0(G(m(J7RA0SRHPoRGSBUs32zqLiotZSo1YTv)iNtPZCXEScuqpVAe)zZtC6V1llhCFG8K90ffzOsFztCKFZhr2vRHazlE3rDFh47SJg3IlcS3yxDQyzzP4dOwnyYu7ysn2Pi7wLlQt9UxJ6vyy55UDeseNboCik7WzGUzW2L)apJSx7Hu(IKnK)wwa7A40NU)7lBGJpBGvlhdBgRUWuqRltM76PAMhFNNXAcsZ7j7rDlRQiISa(yDEdCodt7YuC(BBYy3xOrepGBQlnPY88kwM2KnVl6A0A286msZcuB0hrB377jFYIkmll4wwebEi4DGmjnZzX5(BW7WrASnPyGfL0WznXHAAE7gwLnfuCL5v7QZPUJ0VQknxpCFkMFv86cKkb(2MkxhVuPnJSXDP1mOcP3UBEeXwuWT9TU4cnQJ7R4bnSCW7Jr25w4nwmybRUDB5wS(C60zDgY0EfMW7aQYSCef5RAt8hOEwzYgZx95FXWwOA1pFeYWDDJ3MeV)Fa(WdRH)zN)bz4U)HRse6kYP7k7SOTgvEZwmvZg(i9)(BGKp5NB7H)6llEBBU2Ydh5xmyf89ur9Hps0Vev5Sy2ASH75F(f5kY5sl3kxjVg2dFKipFNdgkb9HvGFebwNaVVb8JjWtiWpLa)eJ9B54(SKMYBSxgVZ6U(DTk4FP()1d:sArena!",
     },
     {
+        name = "Nepminjoong",
+        class = "HUNTER",
+        youtubeName = "nepminjoong",
+        importString = "!sArena:Tr1VVXrru4yzJSeuqis(GIikqWf2tOJ4lowgjOGZh(hIC2lNpzmuDVDN3EZip7mJEZSY(C5wGsbvwGuAaPybuLIilfjkOIcQh5AOXLGtJ)lGz3lrylr1m7B)EFV3779EZmlFQH0zcjUfKJMB)8h(K)(xF6f)4pFXp8B)ZtF0ZF03)(BMB0KdzrDzGd(JswYQseulo6yd6wJcUzBCI1bUc7q8qxJZY0uo42Qipbjl30Grdql6gkYX1eh2xWuIXC3iZnjivaYvbhowtc0(W3QSxWMJpH4LBvb6ZKzCZT2iCnxxOCGqnekiuX7SnLYhmK0sj)K(ykhgR05iVmgumOcX5FD1njqIPOOa1OcfCA3cPbjGN8LAACajTRwWQIeTtQUiyIx(5fYHccu8bRxt7z9aA)njTQ3baLXhm9OSRuRR98K6SnrtkKN8Iu84(Wyoq1j6gf5bYm36bvWYQcl7LPtY66ePiKVsyIUWTd6Cc1y73CAxP4OJgGHIw2W8g7JOzdeKi1huqcq8PagcbYC)Y7WO16AfhHRF5ysFGJ3tqyQtOvZBwGrVqJNStaX2zzHUH9v7A029(P6JVkEULVF7oKJeQ9rxZb20qKINTt7o(inDGGfIHD5lt15jGBtftKcon1iuMqIezJU0vNg)3F8F4OZZ0Pf2RzIsbRRlqR5)G4zxS99hey2XFMV1m(OpEE)7Y9rXVY9wzX2FeznHHd147KmDiPPV1fbqpU0AW0nt1QGH9M7E3T9k(ONDCS4qugkrwJah)ETUSQopWGRYWXRlbMOqy51FnvxbXvapm02v4KDdQ4U(w3oeO)Y38t8lTG)oZ7BfeNvAVKp67UPF5qyFYn8r)5nkZfePjKXhShqtkYQ6a(MFHFPxVYPOEVMV1bHJ3S2N9M9UTx0hjNX3PzD1(Tvv7lxL6m6S0ckiMUhupd4FVtVYot8CDcoBE7))1OyTq52wHJoNr9MOGCrT8yhzwGF1XL(IXuLcfw7U2(zGQrLvl2dNyWZSFAvlnE6lc)l:sArena!",
+    },
+    {
         name = "Pinkteddyp",
         class = "PALADIN",
         twitchName = "pinkteddyp",
@@ -197,11 +203,13 @@ function sArenaMixin:BuildStreamerProfileArgs()
             nameText = string.format("|A:%s:16:16|a %s%s|r", icon, color, profile.name)
         end
 
+        local link = profile.website or (profile.youtubeName and not profile.twitchName and "www.youtube.com/@" .. profile.youtubeName)
+
         args[key] = {
             order = order,
             name = nameText,
-            desc = profile.website
-                and string.format(L["Option_ImportProfile_Desc_Website"], profile.name, color, profile.website)
+            desc = link
+                and string.format(L["Option_ImportProfile_Desc_Website"], profile.name, color, link)
                 or string.format(L["Option_ImportProfile_Desc"], profile.name, color, profile.twitchName or ""),
             type = "execute",
             dialogControl = "sArena_ProfilePreviewButton",

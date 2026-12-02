@@ -957,7 +957,7 @@ function sArenaMixin:Test()
         end
         LCG.ButtonGlow_Stop(frame.Trinket)
 
-        if db.profile.trinketUseGlow and (not self:TrinketGlowHealerOnly() or frame.isHealer) then
+        if db.profile.trinketUseGlow and (not self:TrinketGlowHealerOnly() or frame:IsHealer()) then
             local glowColor = db.profile.trinketUseGlowColorEnabled and db.profile.trinketUseGlowColor or nil
             LCG.ButtonGlow_Start(frame.Trinket, glowColor)
             frame.trinketGlowTimer = C_Timer.NewTimer(1, function()

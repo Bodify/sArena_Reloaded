@@ -414,6 +414,7 @@ function sArenaMixin:ShowWelcomePopup()
             end
             if profile.website then return profile.website, sub end
             if profile.twitchName then return "twitch.tv/" .. profile.twitchName, sub end
+            if profile.youtubeName then return "youtube.com/@" .. profile.youtubeName, sub end
             return nil, sub
         end)
         if profileGrid:place(btn) == 1 then
