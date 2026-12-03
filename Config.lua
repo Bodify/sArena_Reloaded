@@ -882,7 +882,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                     width = "full",
                                     hidden = function() return not PlayerIsSpellTarget end,
                                     name = L["Castbar_HighlightCastsOnMe"],
-                                    desc = L["Castbar_HighlightCastsOnMe_Desc"],
+                                    desc = isMidnight and L["Castbar_HighlightCastsOnMe_Desc_Midnight"] or L["Castbar_HighlightCastsOnMe_Desc"],
                                     get = function(info)
                                         return info.handler.db.profile.highlightCastsOnMe
                                     end,
@@ -890,6 +890,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                         info.handler.db.profile.highlightCastsOnMe = val
                                         if val then
                                             info.handler.db.profile.highlightCC = false
+                                            info.handler.db.profile.highlightImportant = false
                                         end
                                         info.handler:UpdateTextures()
                                         info.handler:RefreshTestModeCastbars()
@@ -899,7 +900,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                     order = 2,
                                     type = "toggle",
                                     width = "full",
-                                    hidden = function() return not (C_Spell and C_Spell.IsSpellCrowdControl) end,
+                                    hidden = function() return isMidnight or not (C_Spell and C_Spell.IsSpellCrowdControl) end,
                                     name = L["Castbar_HighlightCC"],
                                     desc = L["Castbar_HighlightCC_Desc"],
                                     get = function(info)
@@ -907,6 +908,25 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                     end,
                                     set = function(info, val)
                                         info.handler.db.profile.highlightCC = val
+                                        if val then
+                                            info.handler.db.profile.highlightCastsOnMe = false
+                                        end
+                                        info.handler:UpdateTextures()
+                                        info.handler:RefreshTestModeCastbars()
+                                    end,
+                                },
+                                highlightImportant = {
+                                    order = 2,
+                                    type = "toggle",
+                                    width = "full",
+                                    hidden = function() return not isMidnight end,
+                                    name = L["Castbar_HighlightImportant"],
+                                    desc = L["Castbar_HighlightImportant_Desc"],
+                                    get = function(info)
+                                        return info.handler.db.profile.highlightImportant
+                                    end,
+                                    set = function(info, val)
+                                        info.handler.db.profile.highlightImportant = val
                                         if val then
                                             info.handler.db.profile.highlightCastsOnMe = false
                                         end
@@ -5407,14 +5427,14 @@ function sArenaMixin:RefreshTestModeCastbars()
             end
 
             if frame.CastBar.barHighlight then
-                if (db.profile.highlightCastsOnMe or db.profile.highlightCC) and i == 2 then
+                if (self.highlightCastsOnMe or self.highlightCC or self.highlightImportant) and i == 2 then
                     frame.CastBar.barHighlight:SetAlpha(1)
                 else
                     frame.CastBar.barHighlight:SetAlpha(0)
                 end
             end
             if frame.CastBar.iconHighlight then
-                if db.profile.glowCastbarIcon and (db.profile.highlightCastsOnMe or db.profile.highlightCC) and i == 2 then
+                if db.profile.glowCastbarIcon and (self.highlightCastsOnMe or self.highlightCC or self.highlightImportant) and i == 2 then
                     frame.CastBar.iconHighlight:SetAlpha(1)
                 else
                     frame.CastBar.iconHighlight:SetAlpha(0)
@@ -10212,7 +10232,7 @@ function sArenaMixin:BuildOptionsTable()
                             width = 1.5,
                             dialogControl = "EditBox",
                             get = function()
-                                return "https://discord.gg/cjqVaEMm25"
+                                return sArenaMixin.discordLink
                             end,
                             set = function() end,
                         },

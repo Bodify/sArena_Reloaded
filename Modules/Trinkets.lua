@@ -126,20 +126,11 @@ function sArenaFrameMixin:UpdateTrinket()
     if (spellID) then
         local colors = self.parent.db.profile.trinketColors
         if isMidnight then
-            -- local db = self.parent and self.parent.db
-            -- self.Trinket.Cooldown:SetCooldownFromDurationObject(spellID)
-            -- self.Trinket.Texture:SetDesaturated(db and db.profile.desaturateTrinketCD and not db.profile.colorTrinket)
-            -- if db and db.profile.colorTrinket then
-            --     self.Trinket.Texture:SetColorTexture(unpack(colors.used))
-            -- end
+            if not self.Trinket.Texture:GetTexture() then return end
+            if self.parent.waitingForMatchDelayedReset then return end
+            if C_PvP.GetArenaCrowdControlInfo(self.unit) == nil then return end
 
-            -- -- Update shared Racial CD
-            -- if self.Racial.Texture:GetTexture() then
-            --     local sharedCD = self:GetSharedCD()
-            --     if sharedCD then
-            --         self.Racial.Cooldown:SetCooldown(GetTime(), sharedCD)
-            --     end
-            -- end
+            self.Trinket.Cooldown:SetCooldownFromDurationObject(spellID) -- spellID is a duration object here
         else
             if (startTime ~= 0 and duration ~= 0 and self.Trinket.spellID) then
                 local currentTexture = self.Trinket.Texture:GetTexture()
@@ -219,6 +210,7 @@ function sArenaFrameMixin:ResetTrinket()
     end
 
     self.Trinket.spellID = nil
+    self.trinketOnCD = nil
     self.Trinket.Texture:SetTexture(nil)
     self.Trinket.Texture:SetVertexColor(1, 1, 1)
     self.Trinket.Texture:SetDesaturated(false)

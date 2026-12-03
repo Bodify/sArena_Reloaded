@@ -1231,10 +1231,10 @@ function sArenaMixin:Test()
                 end
             end
 
-            if (db.profile.highlightCastsOnMe or db.profile.highlightCC) and frame.CastBar.barHighlight then
+            if (self.highlightCastsOnMe or self.highlightCC or self.highlightImportant) and frame.CastBar.barHighlight then
                 frame.CastBar.barHighlight:SetAlpha(i == 2 and 1 or 0)
             end
-            if db.profile.glowCastbarIcon and (db.profile.highlightCastsOnMe or db.profile.highlightCC) and frame.CastBar.iconHighlight then
+            if db.profile.glowCastbarIcon and (self.highlightCastsOnMe or self.highlightCC or self.highlightImportant) and frame.CastBar.iconHighlight then
                 frame.CastBar.iconHighlight:SetAlpha(i == 2 and 1 or 0)
             end
 

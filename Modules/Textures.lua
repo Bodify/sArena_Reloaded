@@ -4,6 +4,7 @@
 -- in other projects without explicit prior written permission from the author.
 
 local LSM = LibStub("LibSharedMedia-3.0")
+local isMidnight = sArenaMixin.isMidnight
 
 local healerBarTextureMap = {
     HEALER = "",
@@ -120,7 +121,8 @@ function sArenaMixin:UpdateTextures()
     self.modernCastbars = modernCastbars
     self.interruptStatusColorOn = interruptStatusColorOn
     self.highlightCastsOnMe = db.profile.highlightCastsOnMe
-    self.highlightCC = db.profile.highlightCC
+    self.highlightCC = not isMidnight and db.profile.highlightCC
+    self.highlightImportant = isMidnight and db.profile.highlightImportant
     self.highlightColor = db.profile.useHighlightColor and (db.profile.highlightColor or {0, 1, 0, 1}) or nil
     self.glowCastbarIcon = db.profile.glowCastbarIcon
     if sArenaCastingBarExtensionMixin then

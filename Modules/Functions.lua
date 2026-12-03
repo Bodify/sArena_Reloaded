@@ -1210,6 +1210,7 @@ end
 
 function sArenaFrameMixin:SetupTrinketCooldownDone()
     self.Trinket.Cooldown:HookScript("OnCooldownDone", function()
+        self.trinketOnCD = nil
         local db = self.parent and self.parent.db
         if db and db.profile.colorTrinket then
             local colors = db.profile.trinketColors
@@ -1910,7 +1911,8 @@ function sArenaFrameMixin:HookMidnightTrinket()
             local db = self.parent and self.parent.db
             local colors = db.profile.trinketColors
 
-            if not self.Trinket.Cooldown:IsShown() then
+            if not self.trinketOnCD then
+                self.trinketOnCD = true
 
                 if db and db.profile.playTrinketSound then
                     local isHealer = self:IsHealer()
@@ -1949,14 +1951,14 @@ function sArenaFrameMixin:HookMidnightTrinket()
                         -- before and after the shared CD expires
                         self.racialDetectTimer = C_Timer.NewTimer(math.max(sharedCD - 0.2, 0.2), function()
                             self.racialDetectTimer = nil
-                            local trinketWasOnCD = self.Trinket.Cooldown:IsShown()
+                            local trinketWasOnCD = self.trinketOnCD
                             self.racialDetectConfirmTimer = C_Timer.NewTimer(0.4, function()
                                 self.racialDetectConfirmTimer = nil
                                 self.sharedRacialCDActive = nil
                                 -- If trinket was on CD before shared CD ended and is now off,
                                 -- both CDs ended together - meaning the racial was used first
                                 -- and the trinket only had the shared CD on it
-                                if trinketWasOnCD and not self.Trinket.Cooldown:IsShown() then
+                                if trinketWasOnCD and not self.trinketOnCD then
                                     local racialDuration = self:GetRacialDuration()
                                     if racialDuration and racialDuration > sharedCD then
                                         self.Racial.Cooldown:SetCooldown(GetTime(), racialDuration - sharedCD)
@@ -1971,8 +1973,7 @@ function sArenaFrameMixin:HookMidnightTrinket()
 
             end
 
-            local durationObj = C_PvP.GetArenaCrowdControlDuration(self.unit)
-            self.Trinket.Cooldown:SetCooldownFromDurationObject(durationObj)
+            self:UpdateTrinket()
             if db and db.profile.colorTrinket and db.profile.colorTrinketKeepTexture then
                 self.Trinket.Texture:SetDesaturated(true)
             else
@@ -1982,6 +1983,14 @@ function sArenaFrameMixin:HookMidnightTrinket()
             if db and db.profile.colorTrinket then
                 self.Trinket.Texture:SetVertexColor(unpack(colors.used))
             end
+        end)
+
+        hooksecurefunc(trinketFrame.Cooldown, "Clear", function()
+            if not self.trinketOnCD then return end
+            if C_PvP.GetArenaCrowdControlInfo(self.unit) == nil then return end
+            self.trinketOnCD = nil
+            self.Trinket.Cooldown:Clear()
+            self:UpdateTrinketIcon(true)
         end)
 
         hooksecurefunc(trinketFrame.Icon, "SetTexture", function(_, texture)

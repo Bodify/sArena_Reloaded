@@ -99,12 +99,12 @@ function sArenaMixin:InterruptTracker()
     local cooldownFrame = CreateFrame("Frame")
     cooldownFrame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
     cooldownFrame:RegisterEvent("SPELL_UPDATE_USABLE")
-    cooldownFrame:SetScript("OnEvent", function(frame, event, spellID)
+    cooldownFrame:SetScript("OnEvent", function(frame, event, spellID, baseSpellID)
         if event == "SPELL_UPDATE_COOLDOWN" then
-            if not playerKick or spellID ~= playerKick then return end
+            if not playerKick or (spellID ~= playerKick and baseSpellID ~= playerKick) then return end
             if isMidnight then
                 local info = C_Spell.GetSpellCooldown(playerKick)
-                if info.isActive and info.isOnGCD == false then
+                if info.isActive and not info.isOnGCD then
                     kickOnCooldown = true
                 end
             end

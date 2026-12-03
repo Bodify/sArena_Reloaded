@@ -13,6 +13,7 @@ sArenaMixin.noEarlyFrames = sArenaMixin.isTBC or sArenaMixin.isWrath
 sArenaMixin.addonName = "|T135884:13:13|t sArena |cffff8000Reloaded|r"
 sArenaMixin.addonTitle = sArenaMixin.addonName.. " " .. (C_AddOns.GetAddOnMetadata("sArena_Reloaded", "Version") or "")
 sArenaMixin.popupHeader = "\n"..sArenaMixin.addonName.."\n\n"
+sArenaMixin.discordLink = "https://discord.gg/2srBGpKEsp"
 
 sArenaMixin.playerClass = select(2, UnitClass("player"))
 sArenaMixin.maxArenaOpponents = (sArenaMixin.isRetail and 3) or 5

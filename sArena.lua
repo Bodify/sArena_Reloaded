@@ -4,6 +4,7 @@ local isTBC = sArenaMixin.isTBC
 local isMoP = sArenaMixin.isMoP
 local L = sArenaMixin.L
 
+local IsHighlightedSpell = C_Spell and (isMidnight and C_Spell.IsSpellImportant or C_Spell.IsSpellCrowdControl)
 -- Older clients dont show opponents in spawn
 local noEarlyFrames = sArenaMixin.noEarlyFrames
 
@@ -1299,6 +1300,7 @@ function sArenaFrameMixin:OnLoad()
     self.CastBar:HookScript("OnEvent", function(castBar, event, eventUnit, castGUID, spellID, interruptedByOrCastBarID)
         if CastStopEvents[event] then
             if event == "UNIT_SPELLCAST_INTERRUPTED" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+                castBar.channelDone = event == "UNIT_SPELLCAST_CHANNEL_STOP" and interruptedByOrCastBarID == nil and (castBar.channelDone or not castBar.stoppedCast)
                 castBar.stoppedCast = true
                 if isMidnight and interruptedByOrCastBarID ~= nil then
                     castBar.wasKicked = true
@@ -1310,6 +1312,8 @@ function sArenaFrameMixin:OnLoad()
         elseif CastStartEvents[event] then
             castBar.wasKicked = nil
             castBar.stoppedCast = nil
+            castBar.channelDone = nil
+            castBar.lastNotInterruptible = nil
         end
 
         self.parent:CastbarOnEvent(self.CastBar, event, interruptedByOrCastBarID)
@@ -1326,7 +1330,8 @@ function sArenaFrameMixin:OnLoad()
             if not (castBar.interruptedBy or castBar.wasKicked) and not sArenaMixin:UnitHasCast(unit) then
                 castBar:Hide()
             end
-            if not castBar.activeTexture then return end
+            local kickNotReady = self.parent.interruptStatusColorOn and self.parent.interruptReady == false
+            if not castBar.activeTexture and not kickNotReady then return end
             self.parent:CastbarOnEvent(castBar)
         end)
     end
@@ -1386,8 +1391,8 @@ function sArenaFrameMixin:OnEvent(event, eventUnit, arg1)
     local unit = self.unit
 
     -- No wonder this didnt work when eventUnit is nil.
-    -- Do it for TBC only atm since thats the only version that needs it right now and others need more testing.
-    if event == "ARENA_COOLDOWNS_UPDATE" and isTBC then
+    -- Do it for TBC and Midnight only atm since those are the versions that need it right now and others need more testing.
+    if event == "ARENA_COOLDOWNS_UPDATE" and (isTBC or isMidnight) then
         self:UpdateTrinket()
     end
 
@@ -2642,6 +2647,20 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
         end
     end
 
+    if notInterruptible ~= nil then
+        castBar.lastNotInterruptible = notInterruptible
+    end
+
+    -- Keep the kick color while a finished cast fades out, real interrupts still turn red.
+    if self.interruptStatusColorOn and self.interruptReady == false then
+        if notInterruptible == nil then
+            notInterruptible = castBar.lastNotInterruptible
+        end
+        if castBar.channelDone then
+            stoppedCast = nil
+        end
+    end
+
     if isMidnight then
         if self.modernCastbars then
             if stoppedCast then
@@ -2775,7 +2794,15 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                 if castTexture then
                     castTexture:SetDesaturated(true)
                 end
-                castBar:SetStatusBarColor(unpack(colors.interruptNotReady))
+                if notInterruptible ~= nil then
+                    castBarTexture:SetVertexColorFromBoolean(
+                        notInterruptible,
+                        colors.defaultUninterruptable,
+                        colors.colorInterruptNotReady
+                    )
+                else
+                    castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
+                end
                 castBar.changedBarColor = true
             elseif castBar.changedBarColor or self.keepDefaultModernTextures then
                 local castTexture = castBar:GetStatusBarTexture()
@@ -2890,12 +2917,12 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                 castBar.barHighlight:SetAlpha(0)
                 if castBar.iconHighlight then castBar.iconHighlight:SetAlpha(0) end
             end
-        elseif self.highlightCC and castBar.barHighlight and C_Spell.IsSpellCrowdControl then
+        elseif (self.highlightCC or self.highlightImportant) and castBar.barHighlight and IsHighlightedSpell then
             if (castBar.casting or castBar.channeling) and castBar.spellID ~= nil then
-                local isCC = C_Spell.IsSpellCrowdControl(castBar.spellID)
-                castBar.barHighlight:SetAlphaFromBoolean(isCC, 1, 0)
+                local isHighlighted = IsHighlightedSpell(castBar.spellID)
+                castBar.barHighlight:SetAlphaFromBoolean(isHighlighted, 1, 0)
                 if self.glowCastbarIcon then
-                    castBar.iconHighlight:SetAlphaFromBoolean(isCC, 1, 0)
+                    castBar.iconHighlight:SetAlphaFromBoolean(isHighlighted, 1, 0)
                 end
             else
                 castBar.barHighlight:SetAlpha(0)
@@ -3031,12 +3058,12 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                 castBar.barHighlight:SetAlpha(0)
                 if castBar.iconHighlight then castBar.iconHighlight:SetAlpha(0) end
             end
-        elseif self.highlightCC and castBar.barHighlight and C_Spell.IsSpellCrowdControl then
+        elseif (self.highlightCC or self.highlightImportant) and castBar.barHighlight and IsHighlightedSpell then
             if (castBar.casting or castBar.channeling) and castBar.spellID ~= nil then
-                local isCC = C_Spell.IsSpellCrowdControl(castBar.spellID)
-                castBar.barHighlight:SetAlphaFromBoolean(isCC, 1, 0)
+                local isHighlighted = IsHighlightedSpell(castBar.spellID)
+                castBar.barHighlight:SetAlphaFromBoolean(isHighlighted, 1, 0)
                 if self.glowCastbarIcon then
-                    castBar.iconHighlight:SetAlphaFromBoolean(isCC, 1, 0)
+                    castBar.iconHighlight:SetAlphaFromBoolean(isHighlighted, 1, 0)
                 end
             else
                 castBar.barHighlight:SetAlpha(0)
