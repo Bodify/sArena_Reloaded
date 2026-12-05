@@ -79,6 +79,7 @@ sArenaMixin.defaultSettings = {
             channel = { 0.0, 1.0, 0.0, 1 },
             uninterruptable = { 0.7, 0.7, 0.7, 1 },
             interruptNotReady = { 1.0, 0.0, 0.0, 1 },
+            interruptSoon = { 1, 0.478, 0.957, 1 },
         },
         layoutSettings = {},
         invertClassIconCooldown = true,

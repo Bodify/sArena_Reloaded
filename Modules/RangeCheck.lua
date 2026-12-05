@@ -19,11 +19,7 @@ local rangeHealerTextureMap = {
     DAMAGER = "",
 }
 
-local function IsRangeSpellKnown(spellID)
-    return (IsSpellKnownOrOverridesKnown(spellID)
-        or (UnitExists("pet") and IsSpellKnownOrOverridesKnown(spellID, true))
-        or IsPlayerSpell(spellID)) and true or false
-end
+local IsRangeSpellKnown = sArenaMixin.IsSpellKnownAnyBook
 
 local function ResetRangeSpellKnown()
     cachedIsKnown = nil

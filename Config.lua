@@ -867,6 +867,28 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                         info.handler:RefreshTestModeCastbars()
                                     end,
                                 },
+                                interruptSoon = {
+                                    order = 4,
+                                    type = "color",
+                                    name = L["Castbar_InterruptSoonColor"],
+                                    desc = L["Castbar_InterruptSoonColor_Desc"],
+                                    width = "full",
+                                    hasAlpha = true,
+                                    disabled = function(info)
+                                        local layout = info.handler.db.profile.layoutSettings[layoutName]
+                                        return not (layout.castBar.interruptStatusColorOn)
+                                    end,
+                                    get = function(info)
+                                        return unpack(info.handler.castbarColors.interruptSoon)
+                                    end,
+                                    set = function(info, r, g, b, a)
+                                        info.handler.db.profile.castBarColors = info.handler.db.profile.castBarColors or {}
+                                        info.handler.db.profile.castBarColors.interruptSoon = {r, g, b, a}
+                                        info.handler:UpdateCastbarColors()
+                                        info.handler:UpdateTextures()
+                                        info.handler:RefreshTestModeCastbars()
+                                    end,
+                                },
                             },
                         },
                         castbarHighlightGroup = {
@@ -5311,6 +5333,7 @@ function sArenaMixin:UpdateCastbarColors()
     local channelColor = (colors and colors.channel) or defaultChannel
     local uninterruptableColor = (colors and colors.uninterruptable) or defaultUninterruptable
     local interruptNotReadyColor = (colors and colors.interruptNotReady) or defaultInterruptNotReady
+    local interruptSoonColor = (colors and colors.interruptSoon) or { 1, 0.478, 0.957, 1 }
 
     self.castbarColors = {
         enabled = recolorEnabled,
@@ -5318,6 +5341,7 @@ function sArenaMixin:UpdateCastbarColors()
         channel = channelColor,
         uninterruptable = uninterruptableColor,
         interruptNotReady = interruptNotReadyColor,
+        interruptSoon = interruptSoonColor,
     }
 
     if isMidnight then

@@ -2660,6 +2660,7 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
             stoppedCast = nil
         end
     end
+    self:UpdateKickSoon(castBar)
 
     if isMidnight then
         if self.modernCastbars then
@@ -3079,4 +3080,5 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
     if castBar.activeTexture then
         castBar:SetStatusBarTexture(castBar.activeTexture)
     end
+    self:UpdateKickSoon(castBar, self.interruptStatusColorOn and self.interruptReady == false and not castBar.stoppedCast, notInterruptible)
 end

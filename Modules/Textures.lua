@@ -53,8 +53,13 @@ function sArenaFrameMixin:SetHealerBarTexture(texture)
     local healthBar = self.HealthBar
     bar:SetReverseFill(healthBar:GetReverseFill())
     bar:SetOrientation(healthBar:GetOrientation())
-    bar:SetMinMaxValues(healthBar:GetMinMaxValues())
-    bar:SetValue(healthBar:GetValue())
+    if UnitExists(self.unit) then
+        bar:SetMinMaxValues(0, UnitHealthMax(self.unit))
+        bar:SetValue(UnitHealth(self.unit))
+    else
+        bar:SetMinMaxValues(healthBar:GetMinMaxValues())
+        bar:SetValue(healthBar:GetValue())
+    end
     bar:SetStatusBarColor(healthBar:GetStatusBarColor())
     bar:Show()
 end

@@ -24,6 +24,22 @@ local function GetDefaultPartyFrame(i)
     end
 end
 
+local function GetVuhDoPartyPanel()
+    for p = 1, 10 do
+        local panel = _G["Vd" .. p]
+        if panel and panel:IsShown() then
+            for b = 1, 5 do
+                local button = _G["Vd" .. p .. "H" .. b]
+                if not button then break end
+                local unit = button:GetAttribute("unit")
+                if unit == "player" or (unit and unit:match("^party%d$")) then
+                    return p
+                end
+            end
+        end
+    end
+end
+
 function sArenaMixin:FindPartyFrame(i)
     if self.db and self.db.profile.useDefaultPartyFrames then
         return GetDefaultPartyFrame(i)
@@ -62,7 +78,8 @@ function sArenaMixin:FindPartyFrame(i)
             end
         end
     elseif C_AddOns.IsAddOnLoaded("VuhDo") then
-        return _G["Vd1H" .. i]
+        local panel = GetVuhDoPartyPanel()
+        return panel and _G["Vd" .. panel .. "H" .. i]
 	elseif (C_AddOns.IsAddOnLoaded("ShadowedUnitFrames") and ShadowUF.db) then
 		-- Checking if player is shown in party group by selecting the "Show Player in party" option
 		local showPlayerInParty = ShadowUF.db.profile.units.party.showPlayer
