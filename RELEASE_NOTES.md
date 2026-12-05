@@ -1,3 +1,10 @@
+# sArena Reloaded 2.7.4
+## New
+- New "Interrupt Soon Color" castbar setting. Casts where you will get your interrupt back during the cast will show this color and a green tick exactly where you will get your interrupt back.
+## Bugfix
+- Fix party frame features not working with VuhDo when the party is not in VuhDo's first panel.
+- Fix lua errors with absorbs and the healer bar texture on the 12.2 PTR.
+
 # sArena Reloaded 2.7.3
 ## New
 - Midnight: New "Highlight Important Casts" castbar setting. Replaces "Highlight CC Casts", which no longer works on Midnight after 12.1.7. This is still limited to whatever spells Blizzard deems "Important" (which is extremely poor).
