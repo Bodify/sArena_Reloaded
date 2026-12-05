@@ -1,3 +1,7 @@
+# sArena Reloaded 2.7.4b
+## Bugfix
+- Fix pushing a stale tag of 2.7.4 from an earlier mistake
+
 # sArena Reloaded 2.7.4
 ## New
 - New "Interrupt Soon Color" castbar setting. Casts where you will get your interrupt back during the cast will show this color and a green tick exactly where you will get your interrupt back.
