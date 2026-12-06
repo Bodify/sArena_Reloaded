@@ -1,3 +1,8 @@
+# sArena Reloaded 2.7.4c
+## Bugfix
+- Fix pushing an old stale copy of sArena Reloaded on my harddrive accidentally using wrong path.
+- Fix a secret error in interrupt color
+
 # sArena Reloaded 2.7.4b
 ## Bugfix
 - Fix pushing a stale tag of 2.7.4 from an earlier mistake
