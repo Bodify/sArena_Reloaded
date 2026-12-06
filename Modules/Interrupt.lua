@@ -69,14 +69,11 @@ function sArenaMixin:UpdateInterruptTracking()
     end
     if playerKick then
         if isMidnight then
-            if kickOnCooldown and not C_Spell.GetSpellCooldown(playerKick).isActive then
+            local isActive = C_Spell.GetSpellCooldown(playerKick).isActive
+            if kickOnCooldown and not issecretvalue(isActive) and not isActive then
                 kickOnCooldown = false
             end
-            if kickOnCooldown then
-                self.interruptIcon.cooldown:SetCooldownFromDurationObject(C_Spell.GetSpellCooldownDuration(playerKick, true))
-            else
-                self.interruptIcon.cooldown:Clear()
-            end
+            self.interruptIcon.cooldown:SetCooldownFromDurationObject(C_Spell.GetSpellCooldownDuration(playerKick, true))
             self.interruptReady = not kickOnCooldown
         else
             local cooldownInfo = C_Spell.GetSpellCooldown(playerKick)
@@ -115,7 +112,7 @@ function sArenaMixin:InterruptTracker()
             if not playerKick or (spellID ~= playerKick and baseSpellID ~= playerKick) then return end
             if isMidnight then
                 local info = C_Spell.GetSpellCooldown(playerKick)
-                if info.isActive and not info.isOnGCD then
+                if not issecretvalue(info.isActive) and not issecretvalue(info.isOnGCD) and info.isActive and not info.isOnGCD then
                     kickOnCooldown = true
                 end
             end
@@ -146,6 +143,47 @@ end
 function sArenaMixin:UnregisterInterruptEvents()
     if not self.interruptSpellUpdate then return end
     self.interruptSpellUpdate:UnregisterAllEvents()
+end
+
+function sArenaMixin:UpdateKickRed(castBar, notInterruptible, stoppedCast)
+    local red = castBar.kickRed
+    if not self.interruptStatusColorOn or not playerKick or not castBar.unit or stoppedCast then
+        if red then
+            red:Hide()
+        end
+        return
+    end
+    local cd = C_Spell.GetSpellCooldownDuration(playerKick, true)
+    if not cd then
+        if red then
+            red:Hide()
+        end
+        return
+    end
+    if not red then
+        red = castBar:CreateTexture(nil, "ARTWORK", nil, 6)
+        red:SetAllPoints(castBar)
+        local mask = castBar:CreateMaskTexture()
+        mask:SetTexture("Interface\\Buttons\\WHITE8X8", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(castBar:GetStatusBarTexture())
+        red:AddMaskTexture(mask)
+        castBar.kickRed = red
+    end
+    local fill = castBar:GetStatusBarTexture()
+    local atlas = fill:GetAtlas()
+    if atlas then
+        red:SetAtlas(atlas)
+    else
+        red:SetTexture(fill:GetTexture())
+    end
+    red:SetDesaturated(true)
+    red:SetVertexColor(unpack(self.castbarColors.interruptNotReady))
+    local alpha = 1
+    if notInterruptible ~= nil then
+        alpha = C_CurveUtil.EvaluateColorValueFromBoolean(notInterruptible, 0, 1)
+    end
+    red:SetAlpha(C_CurveUtil.EvaluateColorValueFromBoolean(cd:IsZero(), 0, alpha))
+    red:Show()
 end
 
 local REACH = 10000
