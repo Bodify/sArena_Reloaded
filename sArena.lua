@@ -2661,6 +2661,9 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
         end
     end
     self:UpdateKickSoon(castBar)
+    if isMidnight and stoppedCast then
+        self:UpdateKickRed(castBar, nil, true)
+    end
 
     if isMidnight then
         if self.modernCastbars then
@@ -2683,17 +2686,7 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                 -- end
                 castBar.activeTexture = textureToUse
                 if colors.enabled then
-                    if self.interruptStatusColorOn and self.interruptReady == false then
-                        if notInterruptible ~= nil then
-                            castBarTexture:SetVertexColorFromBoolean(
-                                notInterruptible,
-                                colors.colorUninterruptable,
-                                colors.colorInterruptNotReady
-                            )
-                        else
-                            castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                        end
-                    elseif castBar.casting then
+                    if castBar.casting then
                         if notInterruptible ~= nil then
                             castBarTexture:SetVertexColorFromBoolean(
                                 notInterruptible,
@@ -2713,21 +2706,13 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                         else
                             castBarTexture:SetVertexColor(unpack(colors.channel))
                         end
+                    elseif notInterruptible ~= nil then
+                        castBarTexture:SetVertexColorFromBoolean(notInterruptible, colors.colorUninterruptable, colors.colorStandard)
                     else
                         castBar:SetStatusBarColor(unpack(colors.standard))
                     end
                 else
-                    if self.interruptStatusColorOn and self.interruptReady == false then
-                        if notInterruptible ~= nil then
-                            castBarTexture:SetVertexColorFromBoolean(
-                                notInterruptible,
-                                colors.defaultUninterruptable,
-                                colors.colorInterruptNotReady
-                            )
-                        else
-                            castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                        end
-                    elseif castBar.casting then
+                    if castBar.casting then
                         if notInterruptible ~= nil then
                             castBarTexture:SetVertexColorFromBoolean(
                                 notInterruptible,
@@ -2747,6 +2732,8 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                         else
                             castBarTexture:SetVertexColor(unpack(colors.channel))
                         end
+                    elseif notInterruptible ~= nil then
+                        castBarTexture:SetVertexColorFromBoolean(notInterruptible, colors.defaultUninterruptable, colors.defaultStandard)
                     else
                         castBar:SetStatusBarColor(1, 0.7, 0, 1)
                     end
@@ -2756,17 +2743,7 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                 if castBarTexture then
                     castBarTexture:SetDesaturated(true)
                 end
-                if self.interruptStatusColorOn and self.interruptReady == false then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.colorUninterruptable,
-                            colors.colorInterruptNotReady
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                    end
-                elseif castBar.casting then
+                if castBar.casting then
                     if notInterruptible ~= nil then
                         castBarTexture:SetVertexColorFromBoolean(
                             notInterruptible,
@@ -2786,23 +2763,10 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                     else
                         castBarTexture:SetVertexColor(unpack(colors.channel))
                     end
+                elseif notInterruptible ~= nil then
+                    castBarTexture:SetVertexColorFromBoolean(notInterruptible, colors.colorUninterruptable, colors.colorStandard)
                 else
                     castBar:SetStatusBarColor(unpack(colors.standard))
-                end
-                castBar.changedBarColor = true
-            elseif self.interruptStatusColorOn and self.interruptReady == false then
-                local castTexture = castBar:GetStatusBarTexture()
-                if castTexture then
-                    castTexture:SetDesaturated(true)
-                end
-                if notInterruptible ~= nil then
-                    castBarTexture:SetVertexColorFromBoolean(
-                        notInterruptible,
-                        colors.defaultUninterruptable,
-                        colors.colorInterruptNotReady
-                    )
-                else
-                    castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
                 end
                 castBar.changedBarColor = true
             elseif castBar.changedBarColor or self.keepDefaultModernTextures then
@@ -2838,17 +2802,7 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                 return
             end
             if colors.enabled then
-                if self.interruptStatusColorOn and self.interruptReady == false then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.colorUninterruptable,
-                            colors.colorInterruptNotReady
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                    end
-                elseif castBar.casting then
+                if castBar.casting then
                     if notInterruptible ~= nil then
                         castBarTexture:SetVertexColorFromBoolean(
                             notInterruptible,
@@ -2868,21 +2822,13 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                     else
                         castBarTexture:SetVertexColor(unpack(colors.channel))
                     end
+                elseif notInterruptible ~= nil then
+                    castBarTexture:SetVertexColorFromBoolean(notInterruptible, colors.colorUninterruptable, colors.colorStandard)
                 else
                     castBar:SetStatusBarColor(unpack(colors.standard))
                 end
             else
-                if self.interruptStatusColorOn and self.interruptReady == false then
-                    if notInterruptible ~= nil then
-                        castBarTexture:SetVertexColorFromBoolean(
-                            notInterruptible,
-                            colors.defaultUninterruptable,
-                            colors.colorInterruptNotReady
-                        )
-                    else
-                        castBarTexture:SetVertexColor(unpack(colors.interruptNotReady))
-                    end
-                elseif castBar.casting then
+                if castBar.casting then
                     if notInterruptible ~= nil then
                         castBarTexture:SetVertexColorFromBoolean(
                             notInterruptible,
@@ -2902,6 +2848,8 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                     else
                         castBarTexture:SetVertexColor(unpack(colors.channel))
                     end
+                elseif notInterruptible ~= nil then
+                    castBarTexture:SetVertexColorFromBoolean(notInterruptible, colors.defaultUninterruptable, colors.defaultStandard)
                 else
                     castBar:SetStatusBarColor(1, 0.7, 0, 1)
                 end
@@ -3079,6 +3027,9 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
     end
     if castBar.activeTexture then
         castBar:SetStatusBarTexture(castBar.activeTexture)
+    end
+    if isMidnight then
+        self:UpdateKickRed(castBar, notInterruptible)
     end
     self:UpdateKickSoon(castBar, self.interruptStatusColorOn and self.interruptReady == false and not castBar.stoppedCast, notInterruptible)
 end
