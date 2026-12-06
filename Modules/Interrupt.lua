@@ -67,7 +67,7 @@ function sArenaMixin:UpdateInterruptTracking()
     if not playerKick then
         playerKick = GetInterruptSpell()
     end
-    if playerKick then
+    if playerKick and not UnitIsDeadOrGhost("player") then
         if isMidnight then
             local isActive = C_Spell.GetSpellCooldown(playerKick).isActive
             if kickOnCooldown and not issecretvalue(isActive) and not isActive then
