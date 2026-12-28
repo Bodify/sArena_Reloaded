@@ -67,7 +67,7 @@ function sArenaMixin:UpdateInterruptTracking()
     if not playerKick then
         playerKick = GetInterruptSpell()
     end
-    if playerKick and not UnitIsDeadOrGhost("player") then
+    if playerKick then
         if isMidnight then
             local isActive = C_Spell.GetSpellCooldown(playerKick).isActive
             if kickOnCooldown and not issecretvalue(isActive) and not isActive then
@@ -86,13 +86,19 @@ function sArenaMixin:UpdateInterruptTracking()
     end
 end
 
+function sArenaMixin:KickBackUp()
+    kickOnCooldown = false
+    self.interruptReady = true
+    C_Timer.After(0.1, function()
+        self:UpdateCastbarInterruptStatus()
+    end)
+end
+
 function sArenaMixin:InterruptTracker()
     self.interruptIcon = CreateFrame("Frame")
     self.interruptIcon.cooldown = CreateFrame("Cooldown", nil, self.interruptIcon, "CooldownFrameTemplate")
     self.interruptIcon.cooldown:HookScript("OnCooldownDone", function()
-        kickOnCooldown = false
-        self.interruptReady = true
-        self:UpdateCastbarInterruptStatus()
+        self:KickBackUp()
     end)
 
     local function OnPetEvent(frame, event, unit, _, spellID)
@@ -108,8 +114,7 @@ function sArenaMixin:InterruptTracker()
     cooldownFrame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
     cooldownFrame:RegisterEvent("SPELL_UPDATE_USABLE")
     cooldownFrame:SetScript("OnEvent", function(frame, event, spellID, baseSpellID)
-        if event == "SPELL_UPDATE_COOLDOWN" then
-            if not playerKick or (spellID ~= playerKick and baseSpellID ~= playerKick) then return end
+        if event == "SPELL_UPDATE_COOLDOWN" and playerKick and (spellID == playerKick or baseSpellID == playerKick) then
             if isMidnight then
                 local info = C_Spell.GetSpellCooldown(playerKick)
                 if not issecretvalue(info.isActive) and not issecretvalue(info.isOnGCD) and info.isActive and not info.isOnGCD then
@@ -145,7 +150,7 @@ function sArenaMixin:UnregisterInterruptEvents()
     self.interruptSpellUpdate:UnregisterAllEvents()
 end
 
-function sArenaMixin:UpdateKickRed(castBar, notInterruptible, stoppedCast)
+function sArenaMixin:UpdateKickRed(castBar, stoppedCast, notInterruptible)
     local red = castBar.kickRed
     if not self.interruptStatusColorOn or not playerKick or not castBar.unit or stoppedCast then
         if red then
@@ -178,11 +183,11 @@ function sArenaMixin:UpdateKickRed(castBar, notInterruptible, stoppedCast)
     end
     red:SetDesaturated(true)
     red:SetVertexColor(unpack(self.castbarColors.interruptNotReady))
-    local alpha = 1
+    local alpha = C_CurveUtil.EvaluateColorValueFromBoolean(cd:IsZero(), 0, 1)
     if notInterruptible ~= nil then
-        alpha = C_CurveUtil.EvaluateColorValueFromBoolean(notInterruptible, 0, 1)
+        alpha = C_CurveUtil.EvaluateColorValueFromBoolean(notInterruptible, 0, alpha)
     end
-    red:SetAlpha(C_CurveUtil.EvaluateColorValueFromBoolean(cd:IsZero(), 0, alpha))
+    red:SetAlpha(alpha)
     red:Show()
 end
 
@@ -224,7 +229,7 @@ local function NewMask(castBar)
     return mask
 end
 
-local function Build(castBar)
+local function Build(self, castBar)
     local fill = castBar:GetStatusBarTexture()
 
     local purple = castBar:CreateTexture(nil, "ARTWORK", nil, 7)
@@ -268,13 +273,13 @@ local function UpdateMidnight(self, castBar, notInterruptible)
         Hide(castBar)
         return
     end
-    if Enum.SecretTag and (castDuration:HasSecretValues() or cd:HasSecretValues()) then
+    if Enum.SecretCapability and (castDuration:HasSecretValues() or cd:HasSecretValues()) then
         Hide(castBar)
         return
     end
 
     if not castBar.kickSoonPurple then
-        Build(castBar)
+        Build(self, castBar)
     end
     local purple = castBar.kickSoonPurple
     local tick = castBar.kickSoonTick

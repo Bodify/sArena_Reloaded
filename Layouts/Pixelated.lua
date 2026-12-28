@@ -406,43 +406,12 @@ function layout:Initialize(frame)
 
     if not frame.Trinket.TrinketPixelBorderHook then
         hooksecurefunc(frame.Trinket.Texture, "SetTexture", function(self, t)
-            if not frame.parent.showPixelBorder then
-                frame.PixelBorders.trinket:Hide()
-                return
-            end
-
-            if frame.parent.db.profile.colorTrinket then
-                if frame.Trinket.spellID == nil then
-                    frame.PixelBorders.trinket:Hide()
-                    return
-                end
-                return
-            end
-
-            if not t then
+            if not t or not frame.parent.showPixelBorder then
                 frame.PixelBorders.trinket:Hide()
             else
                 frame.PixelBorders.trinket:Show()
             end
         end)
-
-        hooksecurefunc(frame.Trinket.Texture, "SetColorTexture", function(self, r, g, b, a)
-            if not frame.parent.showPixelBorder then
-                frame.PixelBorders.trinket:Hide()
-                return
-            end
-
-            if not frame.parent.db.profile.colorTrinket then
-                return
-            end
-
-            if r ~= nil and g ~= nil and b ~= nil then
-                frame.PixelBorders.trinket:Show()
-            else
-                frame.PixelBorders.trinket:Hide()
-            end
-        end)
-
         frame.Trinket.TrinketPixelBorderHook = true
     end
 

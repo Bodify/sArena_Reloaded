@@ -22,7 +22,7 @@ local function UpdateAbsorbBars(parent, frame, unit)
     end
 
     local maxHealth   = UnitHealthMax(unit)
-    local totalAbsorb = (UnitGetTotalAbsorbs and UnitGetTotalAbsorbs(unit)) or 0
+    local totalAbsorb = UnitGetTotalAbsorbs(unit)
 
     if maxHealth <= 0 or totalAbsorb <= 0 then
         absorbBar:Hide()

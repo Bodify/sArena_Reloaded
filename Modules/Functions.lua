@@ -10,6 +10,69 @@ local L = sArenaMixin.L
 local LSM = LibStub("LibSharedMedia-3.0")
 local LCG = LibStub("LibCustomGlow-1.0", true)
 local noEarlyFrames = sArenaMixin.isTBC or sArenaMixin.isWrath
+local capSecrets = sArenaMixin.capSecrets
+
+local colorKinds = {
+    { "GetStatusBarColor", { "SetStatusBarColor" } },
+    { "GetTextColor", { "SetTextColor", "SetVertexColor" } },
+    { "GetVertexColor", { "SetVertexColor" } },
+}
+
+local function ColorKind(region)
+    for _, kind in ipairs(colorKinds) do
+        if region[kind[1]] then return kind end
+    end
+end
+
+local function UsableColor(color)
+    for i = 1, 4 do
+        if issecretvalue(color[i]) and not hasallsecretcaps(color[i], Enum.SecretCapability.Color) then
+            return false
+        end
+    end
+    return true
+end
+
+local function RememberColor(region, r, g, b, a)
+    local color = region.sArenaSetColor or {}
+    color[1], color[2], color[3], color[4] = r, g, b, a
+    region.sArenaSetColor = color
+end
+
+function sArenaMixin.ReadColor(region, orWhite)
+    local kind = ColorKind(region)
+    local r, g, b, a = region[kind[1]](region)
+    if not capSecrets then return r, g, b, a end
+    if not region.sArenaColorHooked then
+        region.sArenaColorHooked = true
+        for _, method in ipairs(kind[2]) do
+            hooksecurefunc(region, method, RememberColor)
+        end
+    end
+    if not issecretvalue(r) then return r, g, b, a end
+    local color = region.sArenaSetColor
+    if color and UsableColor(color) then
+        return color[1], color[2], color[3], color[4]
+    end
+    if orWhite then return 1, 1, 1, 1 end
+end
+local ReadColor = sArenaMixin.ReadColor
+
+function sArenaMixin.ColorFromBoolean(region, value, colorIfTrue, colorIfFalse)
+    if capSecrets and issecretvalue(value) and not hasallsecretcaps(value, Enum.SecretCapability.Toggle) then
+        region:SetVertexColor(colorIfFalse:GetRGBA())
+        return
+    end
+    region:SetVertexColorFromBoolean(value, colorIfTrue, colorIfFalse)
+end
+
+function sArenaMixin.AlphaFromBoolean(region, value, alphaIfTrue, alphaIfFalse)
+    if capSecrets and issecretvalue(value) and not hasallsecretcaps(value, Enum.SecretCapability.Toggle) then
+        region:SetAlpha(alphaIfFalse)
+        return
+    end
+    region:SetAlphaFromBoolean(value, alphaIfTrue, alphaIfFalse)
+end
 
 local function GetDefaultPartyFrame(i)
     local EM = EditModeManagerFrame
@@ -125,10 +188,8 @@ function sArenaMixin:GetPartyFrame(i)
 end
 
 function sArenaMixin:GetSpecNameByID(specId)
-    if GetSpecializationInfoByID then
-        local _, name = GetSpecializationInfoByID(specId)
-        if name then return name end
-    end
+    local _, name = GetSpecializationInfoByID(specId)
+    if name then return name end
     local info = self.specInfo[specId]
     return info and info.name or "Unknown"
 end
@@ -209,7 +270,7 @@ end
 function sArenaMixin:RestoreShadowsightTimer(attempt)
     if not self:IsInArena() then return end
     if not (self.db and self.db.profile.shadowSightTimer) then return end
-    if C_PvP.IsSoloShuffle and C_PvP.IsSoloShuffle() then return end
+    if C_PvP.IsSoloShuffle() then return end
 
     local duration = GetActiveMatchDuration()
     if not duration then
@@ -350,7 +411,13 @@ end
 
 function sArenaFrameMixin:SetTextureCrop(texture, crop, type)
     if not texture then return end
-    if type == "aura" then
+    local layout = type == "class" and self.parent.db and self.parent.db.profile.currentLayout
+    local blizzLayout = layout == "BlizzRetail" or layout == "BlizzArena"
+    if texture.classSheetCell then
+        local variant = (crop or blizzLayout) and "Crop" or ""
+        texture:SetTexture("Interface\\AddOns\\sArena_Reloaded\\Textures\\classIconSheet" .. variant .. ".png")
+        texture:SetSpriteSheetCell(texture.classSheetCell, 4, 4)
+    elseif type == "aura" then
         texture:SetTexCoord(0.03, 0.97, 0.03, 0.93)
     elseif type == "healer" then
         texture:SetTexCoord(0.205, 0.765, 0.22, 0.745)
@@ -360,7 +427,7 @@ function sArenaFrameMixin:SetTextureCrop(texture, crop, type)
         if crop then
             texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         else
-            if type == "class" and self.parent.db and ((self.parent.db.profile.currentLayout == "BlizzRetail") or (self.parent.db.profile.currentLayout == "BlizzArena")) then -- TODO: Fix this mess
+            if blizzLayout then
                 texture:SetTexCoord(0.05, 0.95, 0.1, 0.9)
             else
                 texture:SetTexCoord(0, 1, 0, 1)
@@ -457,15 +524,42 @@ function sArenaFrameMixin:DarkModeFrame()
 end
 
 function sArenaFrameMixin:GetPrepClassColor()
+    if capSecrets then return end
     return self.blizzClassColor or (self.secretSpec and self.secretSpecColor) or nil
 end
 
 function sArenaFrameMixin:GetFrameClassColor(class)
     if self.parent.waitingForMatch and self.GetPreMatchClassColor then
+        if capSecrets then return end
         local color = self:GetPreMatchClassColor()
         if color then return color end
     end
     return class and C_ClassColor.GetClassColor(class) or self:GetPrepClassColor()
+end
+
+function sArenaFrameMixin:UsesPrepDisplay()
+    return capSecrets and self.secretSpec
+end
+
+function sArenaFrameMixin:PaintPrepColor(texture)
+    if texture.edges then
+        for _, edge in ipairs(texture.edges) do
+            self:PaintPrepColor(edge)
+        end
+        return
+    end
+    UnitFrameUtil.UpdateArenaOpponentSpecDisplay({ barTexture = texture }, self:GetID())
+end
+
+local borderTriggerTexture = "Interface\\Buttons\\WHITE8X8"
+
+function sArenaFrameMixin:SetSpecPortrait(texture)
+    if self:UsesPrepDisplay() then
+        texture:SetTexture(borderTriggerTexture)
+        UnitFrameUtil.UpdateArenaOpponentSpecDisplay({ specPortrait = texture }, self:GetID())
+    else
+        texture:SetTexture(self.specTexture)
+    end
 end
 
 function sArenaFrameMixin:ClassColorFrameTexture()
@@ -473,7 +567,7 @@ function sArenaFrameMixin:ClassColorFrameTexture()
 
     local class = self.class or self.tempClass
     local color = self:GetFrameClassColor(class)
-    if not color then return end
+    if not color and not self:UsesPrepDisplay() then return end
 
     local onlyClassIcon = self.parent.db.profile.classColorFrameTextureOnlyClassIcon and self.parent.db.profile.currentLayout == "BlizzCompact"
     local healerGreen = self.parent.db.profile.classColorFrameTextureHealerGreen
@@ -484,10 +578,18 @@ function sArenaFrameMixin:ClassColorFrameTexture()
         finalColor = { r = 0, g = 1, b = 0 }
     end
 
-    local secretColor = issecretvalue(finalColor.r)
+    local function SetClassColor(texture)
+        if finalColor then
+            texture:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+        else
+            self:PaintPrepColor(texture)
+        end
+    end
+
+    local secretColor = not finalColor or issecretvalue(finalColor.r)
     local function SetLighterColor(texture)
         if secretColor then
-            texture:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(texture)
         else
             texture:SetVertexColor(math.min(1, finalColor.r + 0.2), math.min(1, finalColor.g + 0.2), math.min(1, finalColor.b + 0.2))
         end
@@ -503,7 +605,7 @@ function sArenaFrameMixin:ClassColorFrameTexture()
 
     if classIconBorder then
         classIconBorder:SetDesaturated(true)
-        classIconBorder:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+        SetClassColor(classIconBorder)
     end
 
     if onlyClassIcon then
@@ -544,15 +646,15 @@ function sArenaFrameMixin:ClassColorFrameTexture()
     else
         if frameTexture then
             frameTexture:SetDesaturated(true)
-            frameTexture:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(frameTexture)
         end
         if specBorder then
             specBorder:SetDesaturated(true)
-            specBorder:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(specBorder)
         end
         if castBorder then
             castBorder:SetDesaturated(true)
-            castBorder:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(castBorder)
         end
         if trinketBorder then
             trinketBorder:SetDesaturated(true)
@@ -571,28 +673,28 @@ function sArenaFrameMixin:ClassColorFrameTexture()
     if self.PixelBorders and self.parent.showPixelBorder then
         local pixelBorders = self.PixelBorders
         if pixelBorders.main then
-            pixelBorders.main:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(pixelBorders.main)
         end
         if pixelBorders.classIcon then
-            pixelBorders.classIcon:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(pixelBorders.classIcon)
         end
         if pixelBorders.trinket then
-            pixelBorders.trinket:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(pixelBorders.trinket)
         end
         if pixelBorders.racial then
-            pixelBorders.racial:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(pixelBorders.racial)
         end
         if pixelBorders.dispel then
-            pixelBorders.dispel:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(pixelBorders.dispel)
         end
         if self.SpecIcon and self.SpecIcon.specPixelBorder then
-            self.SpecIcon.specPixelBorder:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(self.SpecIcon.specPixelBorder)
         end
         if self.CastBar.barPixelBorder then
-            self.CastBar.barPixelBorder:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(self.CastBar.barPixelBorder)
         end
         if self.CastBar.iconPixelBorder then
-            self.CastBar.iconPixelBorder:SetVertexColor(finalColor.r, finalColor.g, finalColor.b)
+            SetClassColor(self.CastBar.iconPixelBorder)
         end
     end
 end
@@ -1257,7 +1359,8 @@ function sArenaMixin:CreatePixelTextureBorder(parent, target, key, size, offset,
         local edges = {}
         for i = 1, 4 do
             local tex = holder:CreateTexture(nil, "BORDER", nil, 7)
-            tex:SetColorTexture(0,0,0,1)
+            tex:SetColorTexture(1, 1, 1, 1)
+            tex:SetVertexColor(0, 0, 0, 1)
             tex:SetIgnoreParentScale(true)
             edges[i] = tex
         end
@@ -1265,7 +1368,13 @@ function sArenaMixin:CreatePixelTextureBorder(parent, target, key, size, offset,
 
         function holder:SetVertexColor(r, g, b, a)
             for _, tex in ipairs(self.edges) do
-                tex:SetColorTexture(r, g, b, a or 1)
+                tex:SetVertexColor(r, g, b, a or 1)
+            end
+        end
+
+        function holder:SetVertexColorFromBoolean(value, colorIfTrue, colorIfFalse)
+            for _, tex in ipairs(self.edges) do
+                tex:SetVertexColorFromBoolean(value, colorIfTrue, colorIfFalse)
             end
         end
     end
@@ -1517,6 +1626,35 @@ end
 
 local families = {}
 local familiesCount = 0
+local loadCheck
+
+local function FileLoads(file, size, flags)
+    if not loadCheck then
+        loadCheck = CreateFrame("Frame"):CreateFontString()
+    end
+    return loadCheck:SetFont(file, size, flags)
+end
+
+local pending = {}
+local retries = 0
+local retryQueued
+
+local function RetryPending()
+    retryQueued = nil
+    local list = pending
+    pending = {}
+    for fontString, args in pairs(list) do
+        sArenaMixin:SetNameFont(fontString, args[1], args[2], args[3])
+    end
+end
+
+local function QueueRetry(fontString, file, size, flags)
+    pending[fontString] = { file, size, flags }
+    if retryQueued or retries >= 10 then return end
+    retries = retries + 1
+    retryQueued = true
+    C_Timer.After(math.min(retries, 5), RetryPending)
+end
 
 local function FindFamily(file, flags, size)
     local byFlags = families[file]
@@ -1553,17 +1691,31 @@ end
 function sArenaMixin:SetNameFont(fontString, file, size, flags)
     if not fontString then return end
     flags = flags or ""
+    pending[fontString] = nil
     if not supported or not file or not size then
-        fontString:SetFont(file, size, flags)
+        if not fontString:SetFont(file, size, flags) and file and size then
+            QueueRetry(fontString, file, size, flags)
+        end
         return
     end
     size = math.floor(size * 100 + 0.5) / 100
-    local family = FindFamily(file, flags, size) or CreateFamily(file, flags, size)
+    local family = FindFamily(file, flags, size)
+    if not family then
+        if not FileLoads(file, size, flags) then
+            QueueRetry(fontString, file, size, flags)
+            return
+        end
+        family = CreateFamily(file, flags, size)
+    end
     local _, height = fontString:GetFont()
     local resized = not height or height - size > 0.01 or size - height > 0.01
     local current = fontString:GetFontObject()
     if current == family and not resized then return end
-    local r, g, b, a = fontString:GetTextColor()
+    local r, g, b, a = ReadColor(fontString)
+    if not r then
+        fontString:SetFont(file, size, flags)
+        return
+    end
     local sr, sg, sb, sa = fontString:GetShadowColor()
     local sx, sy = fontString:GetShadowOffset()
     local justifyH, justifyV = fontString:GetJustifyH(), fontString:GetJustifyV()
@@ -1621,7 +1773,7 @@ function sArenaFrameMixin:GetPreMatchClassColor()
 end
 
 function sArenaFrameMixin:CopyBlizzClassColor()
-    if self.blizzClassColor or not UnitExists(self.unit) then return end
+    if capSecrets or self.blizzClassColor or not UnitExists(self.unit) then return end
     local healthBar = _G["CompactArenaFrameMember" .. self:GetID()].healthBar
     StoreBlizzClassColor(self, healthBar:GetStatusBarColor())
 end
@@ -1636,6 +1788,8 @@ function sArenaFrameMixin:ApplyBlizzClassColor()
         local color = self:GetFrameClassColor(mystery and (self.class or self.tempClass) or UnitClassBase(self.unit))
         if color then
             self.HealthBar:SetStatusBarColor(color.r, color.g, color.b, 1)
+        elseif self:UsesPrepDisplay() then
+            self:PaintPrepColor(self.HealthBar:GetStatusBarTexture())
         end
     end
     self:UpdateNameColor()
@@ -1841,22 +1995,22 @@ function sArenaMixin:HookMidnightDRFrame(blizzDRFrame)
                     sArenaDRFrame.PixelBorder:SetVertexColor(sArenaDRFrame.Border:GetVertexColor())
                 end
             else
-                sArenaDRFrame.Border:SetVertexColorFromBoolean(shown, red, green)
+                sArenaMixin.ColorFromBoolean(sArenaDRFrame.Border, shown, red, green)
                 if sArenaDRFrame.PixelBorder then
-                    sArenaDRFrame.PixelBorder:SetVertexColor(sArenaDRFrame.Border:GetVertexColor())
+                    sArenaMixin.ColorFromBoolean(sArenaDRFrame.PixelBorder, shown, red, green)
                 end
             end
         end
 
         if self.db and self.db.profile.colorDRCooldownText then
             local countdownString = sArenaDRFrame.Cooldown:GetCountdownFontString()
-            countdownString:SetVertexColorFromBoolean(shown, red, green)
+            sArenaMixin.ColorFromBoolean(countdownString, shown, red, green)
         end
 
         local drText = sArenaDRFrame.DRTextFrame.DRText
         local drTextImmune = sArenaDRFrame.DRTextFrame.DRTextImmune
-        drText:SetAlphaFromBoolean(shown, 0, 1)
-        drTextImmune:SetAlphaFromBoolean(shown, 1, 0)
+        sArenaMixin.AlphaFromBoolean(drText, shown, 0, 1)
+        sArenaMixin.AlphaFromBoolean(drTextImmune, shown, 1, 0)
     end)
 end
 
@@ -1915,6 +2069,8 @@ function sArenaMixin:InitializeMidnightDRFrames()
 end
 
 function sArenaFrameMixin:HookMidnightTrinket()
+    self.parent:WatchTrinketCooldown(self.Trinket.Cooldown)
+
     local blizzArenaFrame = _G["CompactArenaFrameMember" .. self:GetID()]
     local trinketFrame = blizzArenaFrame.CcRemoverFrame
     if trinketFrame then
@@ -1930,6 +2086,7 @@ function sArenaFrameMixin:HookMidnightTrinket()
 
             if not self.trinketOnCD then
                 self.trinketOnCD = true
+                self:AnnounceTrinket()
 
                 if db and db.profile.playTrinketSound then
                     local isHealer = self:IsHealer()

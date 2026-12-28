@@ -4,6 +4,7 @@
 -- in other projects without explicit prior written permission from the author.
 
 local isMidnight = sArenaMixin.isMidnight
+local ReadColor = sArenaMixin.ReadColor
 local LSM = LibStub("LibSharedMedia-3.0")
 
 function sArenaMixin:ModernOrClassicCastbar()
@@ -192,6 +193,30 @@ function sArenaFrameMixin:SetupMidnightCastBarDrag()
     end)
 end
 
+local function OnPlayInterruptAnims(castBar)
+    castBar.sArenaInterruptRan = true
+end
+
+function sArenaMixin:HookInterruptText()
+    if not self.db.profile.hideInterruptedBy then return end
+    local db = self.db
+    local function OnHandleInterruptOrSpellFailed(castBar, _, event)
+        if not castBar.sArenaInterruptRan then return end
+        castBar.sArenaInterruptRan = nil
+        if db.profile.hideInterruptedBy and event ~= "UNIT_SPELLCAST_FAILED" then
+            castBar.Text:SetText(INTERRUPTED)
+        end
+    end
+    for i = 1, self.maxArenaOpponents do
+        local castBar = self["arena" .. i].CastBar
+        if castBar.PlayInterruptAnims and not castBar.sArenaInterruptHooked then
+            hooksecurefunc(castBar, "PlayInterruptAnims", OnPlayInterruptAnims)
+            hooksecurefunc(castBar, "HandleInterruptOrSpellFailed", OnHandleInterruptOrSpellFailed)
+            castBar.sArenaInterruptHooked = true
+        end
+    end
+end
+
 function sArenaMixin:CreateCastbarIDText()
     for i = 1, self.maxArenaOpponents do
         local frame = self["arena" .. i]
@@ -201,8 +226,7 @@ function sArenaMixin:CreateCastbarIDText()
 
             local fontFile, fontSize, fontFlags = castBar.Text:GetFont()
             idText:SetFont(fontFile, fontSize, fontFlags)
-            local r, g, b, a = castBar.Text:GetTextColor()
-            idText:SetTextColor(r, g, b, a)
+            idText:SetTextColor(ReadColor(castBar.Text, true))
             local sr, sg, sb, sa = castBar.Text:GetShadowColor()
             idText:SetShadowColor(sr, sg, sb, sa)
             local sx, sy = castBar.Text:GetShadowOffset()
@@ -302,7 +326,7 @@ function sArenaMixin:UpdateCastbarTimer()
                 local fontFile, fontSize, fontFlags = castBar.Text:GetFont()
                 for _, text in ipairs({ cooldown:GetCountdownFontString(), castBar.TimerFakeText }) do
                     text:SetFont(fontFile, fontSize, fontFlags)
-                    text:SetTextColor(castBar.Text:GetTextColor())
+                    text:SetTextColor(ReadColor(castBar.Text, true))
                     text:SetShadowColor(castBar.Text:GetShadowColor())
                     text:SetShadowOffset(castBar.Text:GetShadowOffset())
                     text:SetScale(castDB.timerScale or 1)
@@ -330,20 +354,10 @@ function sArenaMixin:UpdateCastbarTimerOnEvent(castBar)
 
     if not unit then
         cooldown:Clear()
-    elseif UnitCastingDuration then
+    else
         local duration = UnitCastingDuration(unit) or UnitChannelDuration(unit)
         if duration then
             cooldown:SetCooldownFromDurationObject(duration)
-        else
-            cooldown:Clear()
-        end
-    else
-        local _, _, _, startTime, endTime = UnitCastingInfo(unit)
-        if not startTime then
-            _, _, _, startTime, endTime = UnitChannelInfo(unit)
-        end
-        if startTime then
-            cooldown:SetCooldown(startTime / 1000, (endTime - startTime) / 1000)
         else
             cooldown:Clear()
         end
@@ -351,7 +365,6 @@ function sArenaMixin:UpdateCastbarTimerOnEvent(castBar)
 end
 
 function sArenaMixin:CreateCastbarHighlight()
-    if not (PlayerIsSpellTarget or (C_Spell and C_Spell.IsSpellCrowdControl)) then return end
     for i = 1, self.maxArenaOpponents do
         local frame = self["arena" .. i]
         local castBar = frame.CastBar
@@ -388,7 +401,7 @@ function sArenaMixin:CreateCastbarTargetText()
                 castBar.ArenaTargetTextFrame:SetAllPoints(castBar)
                 castBar.ArenaTargetTextFrame:SetFrameLevel(castBar:GetFrameLevel() + 6)
             end
-            local targetText = castBar.ArenaTargetTextFrame:CreateFontString(nil, "OVERLAY")
+            local targetText = castBar.ArenaTargetTextFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 
             local fontFile, fontSize, fontFlags = castBar.Text:GetFont()
             self:SetNameFont(targetText, fontFile, fontSize-2, fontFlags)
@@ -457,21 +470,9 @@ function sArenaMixin:UpdateCastbarTargetText()
 end
 
 local function GetCastbarTargetName(unit)
-    if UnitSpellTargetName then
-        local name = UnitSpellTargetName(unit)
-        if not name then return end
-
-        local class = UnitSpellTargetClass(unit)
-        if not class then
-            _, class = UnitClass(unit .. "target")
-        end
-        return name, class
-    else
-        local name = UnitName(unit .. "target")
-        if not name then return end
-        local _, class = UnitClass(unit .. "target")
-        return name, class
-    end
+    local name = UnitSpellTargetName(unit)
+    if not name then return end
+    return name, UnitSpellTargetClass(unit) or UnitClassBase(unit .. "target")
 end
 
 local function GetColoredTargetString(name, class)
@@ -761,7 +762,7 @@ function sArenaMixin:UpdateMoPCastbarColors()
 end
 
 function sArenaMixin:ApplyCastbarStyle(frame, unit, modern, simpleCastbar)
-    if InCombatLockdown and InCombatLockdown() then
+    if InCombatLockdown() then
         frame.__pendingCastbarStyle = modern and "modern" or "classic"
         frame.__pendingSimpleCastbar = simpleCastbar
         return

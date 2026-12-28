@@ -507,6 +507,7 @@ function sArenaMixin:Test()
     end
 
     self.testMode = true
+    self:PreviewTrinketMessage()
 
     local currTime = GetTime()
     if not self.expandedTemplates then
@@ -875,6 +876,7 @@ function sArenaMixin:Test()
         end
 
         frame.ClassIcon.Texture.isClassAtlas = showsClassAtlas
+        frame.ClassIcon.Texture.classSheetCell = nil
         frame:SetTextureCrop(frame.ClassIcon.Texture, cropIcons, cropType)
 
         frame.SpecNameText:SetText(data.specName)

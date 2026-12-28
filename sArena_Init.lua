@@ -9,6 +9,7 @@ sArenaMixin.isMoP = gameVersion:match("^5%.")
 sArenaMixin.isWrath = gameVersion:match("^3%.")
 sArenaMixin.isTBC = gameVersion:match("^2%.")
 sArenaMixin.noEarlyFrames = sArenaMixin.isTBC or sArenaMixin.isWrath
+sArenaMixin.capSecrets = Enum.SecretCapability ~= nil
 
 sArenaMixin.addonName = "|T135884:13:13|t sArena |cffff8000Reloaded|r"
 sArenaMixin.addonTitle = sArenaMixin.addonName.. " " .. (C_AddOns.GetAddOnMetadata("sArena_Reloaded", "Version") or "")
@@ -47,6 +48,13 @@ sArenaMixin.defaultSettings = {
         healerTrinketSoundFileID = 0,
         trinketSoundChannel = "Master",
         trinketUseGlowColor = { 1, 1, 1, 1 },
+        trinketMessage = {
+            enabled = false,
+            scale = 1,
+            posX = 0,
+            posY = 200,
+            showTime = 2.5,
+        },
         darkModeValue = 0.2,
         desaturateTrinketCD = true,
         desaturateDispelCD = true,

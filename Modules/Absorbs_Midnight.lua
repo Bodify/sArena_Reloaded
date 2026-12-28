@@ -20,7 +20,7 @@ local function AdjustAbsorbGlow(absorbGlow, anchorBar, clamped, useRightEdge)
         absorbGlow:SetPoint("BOTTOMLEFT", barTex, bottomAnchor, ABSORB_GLOW_OFFSET, -1)
     end
 
-    absorbGlow:SetAlphaFromBoolean(clamped, ABSORB_GLOW_ALPHA, 0)
+    sArenaMixin.AlphaFromBoolean(absorbGlow, clamped, ABSORB_GLOW_ALPHA, 0)
 end
 
 local function CreateOvershield(frame)
@@ -105,8 +105,8 @@ local function UpdateAbsorbBars(parent, frame, unit)
     else
         overshieldBar:SetMinMaxValues(0, UnitHealthMax(unit))
         overshieldBar:SetValue(totalAbsorbs)
-        overshieldBar:SetAlphaFromBoolean(clamped, 1, 0)
-        absorbFillBar.overlay:SetAlphaFromBoolean(clamped, 0, 1)
+        sArenaMixin.AlphaFromBoolean(overshieldBar, clamped, 1, 0)
+        sArenaMixin.AlphaFromBoolean(absorbFillBar.overlay, clamped, 0, 1)
         AdjustAbsorbGlow(absorbGlow, overshieldBar, clamped)
     end
 

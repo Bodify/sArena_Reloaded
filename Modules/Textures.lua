@@ -5,6 +5,7 @@
 
 local LSM = LibStub("LibSharedMedia-3.0")
 local isMidnight = sArenaMixin.isMidnight
+local ReadColor = sArenaMixin.ReadColor
 
 local healerBarTextureMap = {
     HEALER = "",
@@ -56,11 +57,14 @@ function sArenaFrameMixin:SetHealerBarTexture(texture)
     if UnitExists(self.unit) then
         bar:SetMinMaxValues(0, UnitHealthMax(self.unit))
         bar:SetValue(UnitHealth(self.unit))
+    elseif sArenaMixin.capSecrets then
+        bar:SetMinMaxValues(self.healthMin or 0, self.healthMax or 1)
+        bar:SetValue(self.healthValue or 0)
     else
         bar:SetMinMaxValues(healthBar:GetMinMaxValues())
         bar:SetValue(healthBar:GetValue())
     end
-    bar:SetStatusBarColor(healthBar:GetStatusBarColor())
+    bar:SetStatusBarColor(ReadColor(healthBar, true))
     bar:Show()
 end
 

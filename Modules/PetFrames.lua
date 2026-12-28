@@ -6,6 +6,7 @@
 local LSM = LibStub("LibSharedMedia-3.0")
 local isMidnight = sArenaMixin.isMidnight
 local isTBC = sArenaMixin.isTBC
+local ReadColor = sArenaMixin.ReadColor
 
 local LAYOUT_BORDER_TYPES = {
     BlizzCompact = "modern",
@@ -317,8 +318,8 @@ function sArenaPetFrameMixin:UpdateSettings()
         self.HealthText:SetPoint("CENTER", self, "CENTER", ox, oy)
     end
     self.HealthText:SetScale(txt.healthSize or 1)
-    self.Name:SetTextColor(owner.Name:GetTextColor())
-    self.HealthText:SetTextColor(owner.HealthText:GetTextColor())
+    self.Name:SetTextColor(ReadColor(owner.Name, true))
+    self.HealthText:SetTextColor(ReadColor(owner.HealthText, true))
     local fontPath, fontSize, fontFlags = owner.HealthText:GetFont()
     self.HealthText:SetFont(fontPath, fontSize, fontFlags)
     local sx, sy = owner.HealthText:GetShadowOffset()

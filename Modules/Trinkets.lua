@@ -23,6 +23,7 @@ function sArenaFrameMixin:FindTrinket()
     local trinket = self.Trinket
     local cdIsShown = trinket.Cooldown:IsShown()
     if not cdIsShown then
+        self:AnnounceTrinket()
         local db = self.parent and self.parent.db
         if db and db.profile.playTrinketSound then
             local isHealer = self.isHealer
@@ -137,6 +138,7 @@ function sArenaFrameMixin:UpdateTrinket()
                 if (currentTexture ~= self.parent.noTrinketTexture) then
                     local cdIsShown = self.Trinket.Cooldown:IsShown()
                     if not cdIsShown then
+                        self:AnnounceTrinket()
                         local db = self.parent and self.parent.db
                         if db and db.profile.playTrinketSound then
                             local isHealer = self.isHealer

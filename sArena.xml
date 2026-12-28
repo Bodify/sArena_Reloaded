@@ -43,6 +43,7 @@
     <Script file="GUI\SettingsSearch.lua"/>
     <Script file="Modules\Auras_Midnight.lua"/>
     <Script file="Modules\Trinkets.lua"/>
+    <Script file="Modules\TrinketMessage.lua"/>
     <Script file="Modules\ModernCastbar.lua"/>
     <Script file="Modules\Masque.lua"/>
     <Script file="Layouts\BlizzArena.lua"/>

@@ -90,3 +90,60 @@ function sArenaMixin:PrintConflictMessage(conflictType)
         end)
     end
 end
+
+local blockingScripts = { OnShow = true, OnHide = true }
+local reportedBlockers = {}
+
+local function GetCallingAddon()
+    local stack = debugstack()
+    if issecretvalue(stack) then return end
+    for addonName in stack:gmatch("AddOns[/\\]([^/\\]+)[/\\]") do
+        if addonName ~= "sArena_Reloaded" then
+            return addonName
+        end
+    end
+end
+
+function sArenaMixin:ShowTrinketBlockedPopup(addonName)
+    if InCombatLockdown() then
+        C_Timer.After(5, function() self:ShowTrinketBlockedPopup(addonName) end)
+        return
+    end
+    StaticPopupDialogs["SARENA_TRINKET_BLOCKED"] = {
+        text = self.popupHeader .. self.L["Popup_TrinketCooldownBlocked"],
+        button1 = self.L["Yes"],
+        button2 = self.L["No"],
+        OnAccept = function(_, blocker)
+            C_AddOns.DisableAddOn(blocker)
+            ReloadUI()
+        end,
+        OnCancel = function(_, blocker, reason)
+            if reason ~= "clicked" then return end
+            sArena_ReloadedDB.ignoredTrinketBlockers = sArena_ReloadedDB.ignoredTrinketBlockers or {}
+            sArena_ReloadedDB.ignoredTrinketBlockers[blocker] = true
+        end,
+        timeout = 0,
+        whileDead = true,
+        multiple = true,
+        preferredIndex = 3,
+    }
+    StaticPopup_Show("SARENA_TRINKET_BLOCKED", addonName, nil, addonName)
+end
+
+-- Watches the sArena trinket cooldown frame for blocking scripts and
+-- reports them to avoid users having bugs from other addons hooking this.
+function sArenaMixin:WatchTrinketCooldown(cooldown)
+    local function OnScriptAdded(_, script, handler)
+        if not handler or not blockingScripts[script] then return end
+        local addonName = GetCallingAddon()
+        if not addonName or reportedBlockers[addonName] then return end
+        reportedBlockers[addonName] = true
+        C_Timer.After(5, function()
+            local ignored = sArena_ReloadedDB.ignoredTrinketBlockers
+            if ignored and ignored[addonName] then return end
+            self:ShowTrinketBlockedPopup(addonName)
+        end)
+    end
+    hooksecurefunc(cooldown, "HookScript", OnScriptAdded)
+    hooksecurefunc(cooldown, "SetScript", OnScriptAdded)
+end

@@ -3,8 +3,9 @@ local isMidnight = sArenaMixin.isMidnight
 local isTBC = sArenaMixin.isTBC
 local isMoP = sArenaMixin.isMoP
 local L = sArenaMixin.L
+local ReadColor = sArenaMixin.ReadColor
 
-local IsHighlightedSpell = C_Spell and (isMidnight and C_Spell.IsSpellImportant or C_Spell.IsSpellCrowdControl)
+local IsHighlightedSpell = isMidnight and C_Spell.IsSpellImportant or C_Spell.IsSpellCrowdControl
 -- Older clients dont show opponents in spawn
 local noEarlyFrames = sArenaMixin.noEarlyFrames
 
@@ -75,7 +76,7 @@ function sArenaMixin:IsInArena()
 end
 
 local function IsSoloShuffle()
-    return C_PvP and C_PvP.IsSoloShuffle and C_PvP.IsSoloShuffle()
+    return C_PvP.IsSoloShuffle()
 end
 
 sArenaMixin.classIcons = {
@@ -706,6 +707,8 @@ function sArenaMixin:ChatCommand(input)
         self:ImportOtherForkSettings()
     elseif cmd == "ver" or cmd == "version" then
         self:Print(string.format(L["Print_CurrentVersion"], C_AddOns.GetAddOnMetadata("sArena_Reloaded", "Version")))
+    elseif cmd == "dump" then
+        self:Print("\n\n" .. (db.profile.exportVersion or L["Print_NoExportVersion"]))
     elseif cmd:match("^test%s*[1-5]$") then
         self.testUnits = tonumber(cmd:match("(%d)"))
         input = "test"
@@ -869,6 +872,7 @@ function sArenaMixin:PreviewLayout(layout)
     self:UpdateCastBarSettings(self.layoutdb.castBar)
     self:CreateCastbarIDText()
     self:UpdateCastbarIDText()
+    self:HookInterruptText()
     self:UpdateFonts()
 
     for i = 1, self.maxArenaOpponents do
@@ -1204,6 +1208,15 @@ function sArenaFrameMixin:OnLoad()
     self.unit = unit
     self.parent = self:GetParent()
     if self.parent:ConflictCheck() then return end
+
+    if sArenaMixin.capSecrets then
+        hooksecurefunc(self.HealthBar, "SetMinMaxValues", function(_, minValue, maxValue)
+            self.healthMin, self.healthMax = minValue, maxValue
+        end)
+        hooksecurefunc(self.HealthBar, "SetValue", function(_, value)
+            self.healthValue = value
+        end)
+    end
 
     if noEarlyFrames then
         self.ogSetShown = self.SetShown
@@ -1743,8 +1756,8 @@ function sArenaFrameMixin:UpdateNameColor()
     end
 
     if db.petFrames.enabled then
-        self.PetFrame.Name:SetTextColor(self.Name:GetTextColor())
-        self.PetFrame.HealthText:SetTextColor(self.HealthText:GetTextColor())
+        self.PetFrame.Name:SetTextColor(ReadColor(self.Name, true))
+        self.PetFrame.HealthText:SetTextColor(ReadColor(self.HealthText, true))
     end
 end
 
@@ -1960,6 +1973,8 @@ function sArenaFrameMixin:SetMysteryPlayer(unitEvent)
             if self.parent.db.profile.classColors then
                 if color then
                     hp:SetStatusBarColor(color.r, color.g, color.b)
+                elseif self:UsesPrepDisplay() then
+                    self:PaintPrepColor(hp:GetStatusBarTexture())
                 end
             else
                 hp:SetStatusBarColor(0, 1, 0)
@@ -2033,6 +2048,7 @@ function sArenaFrameMixin:ResetUnitInfo()
     self.specName = nil
     self.isHealer = nil
     self.class = nil
+    self.classID = nil
     self.secretClass = nil
     self.currentClassIconTexture = nil
     self.currentClassIconStartTime = 0
@@ -2054,6 +2070,7 @@ end
 function sArenaFrameMixin:ResetRoundClass()
     self.class = nil
     self.classLocal = nil
+    self.classID = nil
     self.secretClass = nil
     self.secretSpec = nil
     self.secretSpecName = nil
@@ -2127,10 +2144,11 @@ function sArenaFrameMixin:GetClass()
 
                 if not (self.parent.engagedInMatch and UnitExists(self.unit)) then return end
 
-                local classLocal, class = UnitClass(self.unit)
+                local classLocal, class, classID = UnitClass(self.unit)
                 if issecretvalue(class) or class then
                     self.classLocal = classLocal
                     self.class = class
+                    self.classID = classID
                     self.secretClass = true
                     self:RestoreClassIcon()
                     self:UpdateFrameColors()
@@ -2150,7 +2168,7 @@ function sArenaFrameMixin:GetClass()
                 self:ApplySpec()
             end
         elseif UnitIsNPCAsPlayer(self.unit) then
-            self.classLocal, self.class = UnitClass(self.unit)
+            self.classLocal, self.class, self.classID = UnitClass(self.unit)
             if self.class then
                 self.secretClass = true
                 self:RestoreClassIcon()
@@ -2272,7 +2290,7 @@ function sArenaFrameMixin:UpdateClassIcon(continue)
             useHealerTexture = true
         end
 
-        local useAtlas
+        local useAtlas, useSpecPortrait, useSheet
         if db.profile.onlyShowAuras then
             texture = nil
             if self.ClassIconMsq then
@@ -2280,11 +2298,18 @@ function sArenaFrameMixin:UpdateClassIcon(continue)
             end
         elseif db.profile.layoutSettings[db.profile.currentLayout].replaceClassIcon and self.specTexture then
             texture = self.specTexture
+            useSpecPortrait = true
             if self.ClassIconMsq then
                 self.ClassIconMsq:Show()
             end
         elseif not self.class then
             texture = self.specTexture
+            useSpecPortrait = true
+            if self.ClassIconMsq then
+                self.ClassIconMsq:Show()
+            end
+        elseif self.secretClass and sArenaMixin.capSecrets and issecretvalue(self.class) then
+            useSheet = true
             if self.ClassIconMsq then
                 self.ClassIconMsq:Show()
             end
@@ -2300,11 +2325,14 @@ function sArenaFrameMixin:UpdateClassIcon(continue)
             self.ClassIcon.Texture:SetAtlas("UI-LFG-RoleIcon-Healer")
         elseif useAtlas then
             self.ClassIcon.Texture:SetAtlas(texture)
-        else
+        elseif useSpecPortrait then
+            self:SetSpecPortrait(self.ClassIcon.Texture)
+        elseif not useSheet then
             self.ClassIcon.Texture:SetTexture(texture)
         end
 
         self.ClassIcon.Texture.isClassAtlas = useAtlas and not useHealerTexture
+        self.ClassIcon.Texture.classSheetCell = not useHealerTexture and useSheet and self.classID or nil
         local cropType = useHealerTexture and "healer" or "class"
         self:SetTextureCrop(self.ClassIcon.Texture, db.profile.layoutSettings[db.profile.currentLayout].cropIcons, cropType)
         self:SetSecretHealerIcon(db.profile.replaceHealerIcon and self.secretSpec and not db.profile.onlyShowAuras)
@@ -2312,6 +2340,7 @@ function sArenaFrameMixin:UpdateClassIcon(continue)
 	end
 	self:SetSecretHealerIcon(false)
 	self.ClassIcon.Texture.isClassAtlas = nil
+	self.ClassIcon.Texture.classSheetCell = nil
 	self:SetTextureCrop(self.ClassIcon.Texture, db and db.profile.layoutSettings[db.profile.currentLayout].cropIcons, "class")
 	self.ClassIcon.Texture:SetTexture(texture)
     if self.ClassIconMsq then
@@ -2331,7 +2360,7 @@ function sArenaFrameMixin:UpdateSpecIcon()
             self.SpecIconMsq:Hide()
         end
     else
-        self.SpecIcon.Texture:SetTexture(self.specTexture)
+        self:SetSpecPortrait(self.SpecIcon.Texture)
         self.SpecIcon:Show()
         if self.SpecIconMsq then
             self.SpecIconMsq:Show()
@@ -2662,7 +2691,7 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
     end
     self:UpdateKickSoon(castBar)
     if isMidnight and stoppedCast then
-        self:UpdateKickRed(castBar, nil, true)
+        self:UpdateKickRed(castBar, true)
     end
 
     if isMidnight then
@@ -2788,11 +2817,21 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
             if stoppedCast then
                 castBar:SetStatusBarTexture(castBar.activeTexture)
                 castBarTexture:SetDesaturated(false)
-                castBarTexture:SetVertexColorFromBoolean(
-                    castBar.BorderShield:IsShown(),
-                    colors.enabled and colors.colorUninterruptable or colors.defaultUninterruptable,
-                    colors.colorRed
-                )
+                local shielded
+                if sArenaMixin.capSecrets then
+                    shielded = castBar.lastNotInterruptible
+                else
+                    shielded = castBar.BorderShield:IsShown()
+                end
+                if shielded ~= nil then
+                    castBarTexture:SetVertexColorFromBoolean(
+                        shielded,
+                        colors.enabled and colors.colorUninterruptable or colors.defaultUninterruptable,
+                        colors.colorRed
+                    )
+                else
+                    castBarTexture:SetVertexColor(colors.colorRed:GetRGBA())
+                end
                 if castBar.barHighlight then
                     castBar.barHighlight:SetAlpha(0)
                 end
@@ -2855,12 +2894,12 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                 end
             end
         end
-        if self.highlightCastsOnMe and castBar.barHighlight and PlayerIsSpellTarget and unitToken then
+        if self.highlightCastsOnMe and castBar.barHighlight and unitToken then
             if (castBar.casting or castBar.channeling) and castBar.spellID ~= nil then
                 local spellTarget = PlayerIsSpellTarget(unitToken)
-                castBar.barHighlight:SetAlphaFromBoolean(spellTarget, 1, 0)
+                sArenaMixin.AlphaFromBoolean(castBar.barHighlight, spellTarget, 1, 0)
                 if self.glowCastbarIcon then
-                    castBar.iconHighlight:SetAlphaFromBoolean(spellTarget, 1, 0)
+                    sArenaMixin.AlphaFromBoolean(castBar.iconHighlight, spellTarget, 1, 0)
                 end
             else
                 castBar.barHighlight:SetAlpha(0)
@@ -2885,7 +2924,7 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
         end
         if castBar.changeUnint and (castBar.casting or castBar.channeling) and notInterruptible ~= nil then
             castBar.unintMask:SetAllPoints(castBarTexture)
-            castBar.unintTextureOverlay:SetVertexColor(castBar:GetStatusBarColor())
+            castBar.unintTextureOverlay:SetVertexColor(ReadColor(castBar, true))
             castBar.unintTextureOverlay:SetAlphaFromBoolean(notInterruptible, 1, 0)
         else
             castBar.unintTextureOverlay:SetAlpha(0)
@@ -2996,12 +3035,12 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
                 end
             end
         end
-        if self.highlightCastsOnMe and castBar.barHighlight and PlayerIsSpellTarget and unitToken then
+        if self.highlightCastsOnMe and castBar.barHighlight and unitToken then
             if (castBar.casting or castBar.channeling) and castBar.spellID ~= nil then
                 local spellTarget = PlayerIsSpellTarget(unitToken)
-                castBar.barHighlight:SetAlphaFromBoolean(spellTarget, 1, 0)
+                sArenaMixin.AlphaFromBoolean(castBar.barHighlight, spellTarget, 1, 0)
                 if self.glowCastbarIcon then
-                    castBar.iconHighlight:SetAlphaFromBoolean(spellTarget, 1, 0)
+                    sArenaMixin.AlphaFromBoolean(castBar.iconHighlight, spellTarget, 1, 0)
                 end
             else
                 castBar.barHighlight:SetAlpha(0)
@@ -3029,7 +3068,7 @@ function sArenaMixin:CastbarOnEvent(castBar, event)
         castBar:SetStatusBarTexture(castBar.activeTexture)
     end
     if isMidnight then
-        self:UpdateKickRed(castBar, notInterruptible)
+        self:UpdateKickRed(castBar, nil, notInterruptible)
     end
     self:UpdateKickSoon(castBar, self.interruptStatusColorOn and self.interruptReady == false and not castBar.stoppedCast, notInterruptible)
 end

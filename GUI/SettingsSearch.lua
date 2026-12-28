@@ -9,6 +9,10 @@ local AceConfigDialog = LibStub("AceConfigDialog-3.0")
 local AceConfigRegistry = LibStub("AceConfigRegistry-3.0")
 
 local maxResults = 40
+local flashIconSize = 72
+local flashIconOverlap = 14
+local flashBlinks = 5
+local arrowSpace = 25
 
 local query = ""
 local previousTab
@@ -293,6 +297,8 @@ local function Walk(group, state, path, inherited, handler, ancestors, titles)
                         inline = true,
                         args = {},
                     }
+                    local matches = {}
+                    state.matches[section] = matches
                     state.sections[title] = section
                     state.args["section" .. state.sectionCount] = section
                     local selectPath, inlineTitles = GetJumpTarget(ancestors)
@@ -302,12 +308,24 @@ local function Walk(group, state, path, inherited, handler, ancestors, titles)
                         type = "execute",
                         dialogControl = "sArena_SearchJump",
                         validate = false,
-                        func = function() sArenaMixin:JumpToSetting(selectPath, inlineTitles) end,
+                        func = function() sArenaMixin:JumpToSetting(selectPath, inlineTitles, matches) end,
                     }
                 end
                 local copy = CopyOption(option, ctx, inherited, ancestors)
                 copy.order = state.total
+                table.insert(state.matches[section], option)
                 section.args["option" .. state.total] = copy
+
+                local optionPath, optionTitles = GetJumpTarget(ancestors)
+                section.args["arrow" .. state.total] = {
+                    order = state.total + 0.5,
+                    name = "",
+                    type = "execute",
+                    dialogControl = "sArena_SearchArrow",
+                    validate = false,
+                    hidden = copy.hidden,
+                    func = function() sArenaMixin:JumpToSetting(optionPath, optionTitles, { option }) end,
+                }
             end
         end
 
@@ -334,6 +352,7 @@ function sArenaMixin:UpdateSettingsSearch()
         words = words,
         args = args,
         sections = {},
+        matches = {},
         sectionCount = 0,
         total = 0,
     }
@@ -443,11 +462,28 @@ local function FindInlineGroup(widget, titles, index)
     end
 end
 
-local function ScrollToWidget(target)
+local function FindOptionWidget(widget, option)
+    for _, child in ipairs(widget.children or {}) do
+        if child:GetUserData("option") == option then
+            return child
+        end
+        local found = FindOptionWidget(child, option)
+        if found then
+            return found
+        end
+    end
+end
+
+local function GetScrollParent(target)
     local scroll = target.parent
     while scroll and scroll.type ~= "ScrollFrame" do
         scroll = scroll.parent
     end
+    return scroll
+end
+
+local function ScrollToWidget(target, centered)
+    local scroll = GetScrollParent(target)
     if not scroll then return true end
 
     local contentTop, targetTop = scroll.content:GetTop(), target.frame:GetTop()
@@ -455,7 +491,11 @@ local function ScrollToWidget(target)
 
     local range = scroll.content:GetHeight() - scroll.scrollframe:GetHeight()
     if range > 0 and scroll.scrollBarShown then
-        local value = math.min(1000, math.max(0, (contentTop - targetTop) / range * 1000))
+        local offset = contentTop - targetTop
+        if centered then
+            offset = offset - (scroll.scrollframe:GetHeight() - target.frame:GetHeight()) / 2
+        end
+        local value = math.min(1000, math.max(0, offset / range * 1000))
         scroll.scrollbar:SetValue(value)
     end
     return true
@@ -469,7 +509,88 @@ local function FlashTitle(target)
     end)
 end
 
-function sArenaMixin:JumpToSetting(selectPath, inlineTitles)
+local flashes = {}
+
+local function CreateFlash()
+    local flash = CreateFrame("Frame")
+    flash:Hide()
+
+    local glow = CreateFrame("Frame", nil, flash, "BackdropTemplate")
+    glow:SetAllPoints()
+    glow:SetBackdrop({ edgeFile = "Interface\\TutorialFrame\\UI-TutorialFrame-CalloutGlow", edgeSize = 14, tileEdge = true })
+    glow:SetBorderBlendMode("ADD")
+    for _, piece in ipairs({ glow:GetRegions() }) do
+        piece:SetDesaturated(true)
+    end
+    glow:SetBackdropBorderColor(0, 0.75, 1, 1)
+
+    flash.icon = flash:CreateTexture(nil, "OVERLAY")
+    flash.icon:SetTexture("Interface\\AddOns\\sArena_Reloaded\\Textures\\searchMatch.png")
+    flash.icon:SetTexCoord(1 / 128, 127 / 128, 1 / 128, 127 / 128)
+    flash.icon:SetSize(flashIconSize, flashIconSize)
+
+    flash.animation = glow:CreateAnimationGroup()
+    for order = 1, flashBlinks * 2 do
+        local fadeIn = order % 2 == 1
+        local fade = flash.animation:CreateAnimation("Alpha")
+        fade:SetOrder(order)
+        fade:SetDuration(fadeIn and 0.25 or 0.4)
+        fade:SetFromAlpha(fadeIn and 0 or 1)
+        fade:SetToAlpha(fadeIn and 1 or 0)
+    end
+    flash.animation:SetScript("OnFinished", function()
+        flash:Hide()
+    end)
+    flash:SetScript("OnHide", function()
+        flash.animation:Stop()
+        flash:Hide()
+    end)
+    return flash
+end
+
+local function FlashWidget(index, target)
+    local flash = flashes[index]
+    if not flash then
+        flash = CreateFlash()
+        flashes[index] = flash
+    end
+    flash:Hide()
+
+    local frame = target.frame
+    local width = frame:GetWidth()
+    if target.type == "CheckBox" then
+        local text = target.text
+        width = text:GetLeft() - frame:GetLeft() + math.min(text:GetStringWidth(), text:GetWidth())
+    end
+
+    flash:SetParent(frame)
+    flash:SetFrameStrata(frame:GetFrameStrata())
+    flash:SetFrameLevel(frame:GetFrameLevel() + 5)
+    flash:ClearAllPoints()
+    flash:SetPoint("TOPLEFT", frame, "TOPLEFT", -6, 4)
+    flash:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", width + 8, -4)
+
+    local scroll = GetScrollParent(target)
+    local iconRight = frame:GetLeft() + width + 8 + flashIconSize - flashIconOverlap
+    local fits = not scroll or iconRight <= scroll.scrollframe:GetRight()
+    flash.icon:ClearAllPoints()
+    flash.icon:SetPoint(fits and "LEFT" or "RIGHT", flash, "RIGHT", fits and -flashIconOverlap or 0, 2)
+    flash.icon:SetShown(index == 1)
+
+    flash:Show()
+    flash.animation:Play()
+end
+
+local function FlashMatches(targets)
+    for _, flash in ipairs(flashes) do
+        flash:Hide()
+    end
+    for i, target in ipairs(targets) do
+        FlashWidget(i, target)
+    end
+end
+
+function sArenaMixin:JumpToSetting(selectPath, inlineTitles, matches)
     local root = jumpSource
     while root and root.parent do
         root = root.parent
@@ -477,14 +598,26 @@ function sArenaMixin:JumpToSetting(selectPath, inlineTitles)
     jumpSource = nil
 
     AceConfigDialog:SelectGroup("sArena", unpack(selectPath))
-    if not root or #inlineTitles == 0 then return end
+    if not root then return end
 
-    local tries, found = 0, nil
+    local tries = 0
     local function Try()
         tries = tries + 1
-        found = FindInlineGroup(root, inlineTitles, 1)
-        if found and found.frame:IsVisible() and ScrollToWidget(found) then
-            FlashTitle(found)
+        local targets = {}
+        for _, option in ipairs(matches) do
+            local target = FindOptionWidget(root, option)
+            if target and target.frame:IsVisible() then
+                targets[#targets + 1] = target
+            end
+        end
+        if targets[1] and ScrollToWidget(targets[1], true) then
+            FlashMatches(targets)
+            return
+        end
+
+        local box = #inlineTitles > 0 and FindInlineGroup(root, inlineTitles, 1)
+        if box and box.frame:IsVisible() and ScrollToWidget(box) then
+            FlashTitle(box)
         elseif tries < 20 then
             C_Timer.After(0, Try)
         end
@@ -661,3 +794,88 @@ local function JumpButtonConstructor()
 end
 
 AceGUI:RegisterWidgetType("sArena_SearchJump", JumpButtonConstructor, 1)
+
+local function PlaceArrow(button, target)
+    local frame = target.frame
+    local text = target.label or target.titletext or frame.label or target.text
+
+    button:SetFrameLevel(frame:GetFrameLevel() + 5)
+    button:ClearAllPoints()
+
+    if target.type == "Button" then
+        button:SetPoint("RIGHT", frame, "RIGHT", -8, 0)
+        return
+    end
+
+    local textWidth = text:GetStringWidth()
+    if target.width ~= "fill" then
+        local width = frame:GetWidth()
+        local inset = (target.type == "CheckBox" or target.type == "ColorPicker") and 24 or 0
+        textWidth = math.min(textWidth, width - inset)
+        target:SetWidth(width + arrowSpace)
+    end
+
+    if text:GetJustifyH() == "CENTER" then
+        button:SetPoint("LEFT", text, "CENTER", textWidth / 2 + 6, 0)
+    else
+        button:SetPoint("LEFT", text, "LEFT", textWidth + 6, 0)
+    end
+end
+
+local arrowMethods = {
+    OnAcquire = jumpMethods.OnAcquire,
+    OnRelease = jumpMethods.OnRelease,
+    SetWidth = jumpMethods.SetWidth,
+    SetDisabled = jumpMethods.SetDisabled,
+    SetText = function() end,
+    SetParent = function(self, parent)
+        self.frame:SetParent(nil)
+        self.frame:SetParent(parent.content)
+        self.parent = parent
+        PlaceArrow(self.button, parent.children[#parent.children - 1])
+        self.button:Show()
+    end,
+}
+
+local function ArrowConstructor()
+    local frame = CreateFrame("Frame")
+    frame:SetSize(0, 1)
+
+    local button = CreateFrame("Button", nil, frame)
+    button:SetSize(19, 15)
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    icon:SetTexture("Interface\\AddOns\\sArena_Reloaded\\Textures\\searchArrow.png")
+    icon:SetTexCoord(13 / 64, 51 / 64, 7 / 32, 25 / 32)
+    icon:SetDesaturated(true)
+    icon:SetVertexColor(0.1, 1, 0.1)
+
+    local widget = {
+        type = "sArena_SearchArrow",
+        frame = frame,
+        button = button,
+    }
+    for name, method in pairs(arrowMethods) do
+        widget[name] = method
+    end
+
+    button:SetScript("OnEnter", function()
+        icon:SetVertexColor(1, 1, 1)
+        GameTooltip:SetOwner(button, "ANCHOR_TOP")
+        GameTooltip:AddLine(L["Search_JumpTo"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        icon:SetVertexColor(0.1, 1, 0.1)
+        GameTooltip:Hide()
+    end)
+    button:SetScript("OnClick", function()
+        GameTooltip:Hide()
+        jumpSource = widget
+        widget:Fire("OnClick")
+    end)
+
+    return AceGUI:RegisterAsWidget(widget)
+end
+
+AceGUI:RegisterWidgetType("sArena_SearchArrow", ArrowConstructor, 1)

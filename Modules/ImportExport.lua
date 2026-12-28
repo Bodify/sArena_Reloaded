@@ -154,6 +154,9 @@ function sArenaMixin:ExportProfile(profileKeySupplied)
         data = WithoutDefaults(profileTable, sArenaMixin.defaultSettings.profile),
     }
 
+    local wowVersion = GetBuildInfo()
+    exportTable.data.exportVersion = "sArena: " .. C_AddOns.GetAddOnMetadata("sArena_Reloaded", "Version") .. " WoW: " .. wowVersion
+
     local serialized = LibSerialize:Serialize(exportTable)
     local compressed = LibDeflate:CompressDeflate(serialized)
     local encoded = LibDeflate:EncodeForPrint(compressed)

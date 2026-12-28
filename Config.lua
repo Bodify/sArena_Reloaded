@@ -569,6 +569,20 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                             end,
                         },
 
+                        hideInterruptedBy = {
+                            order = 2.865,
+                            name = L["Castbar_HideInterruptedBy"],
+                            desc = L["Castbar_HideInterruptedBy_Desc"],
+                            type = "toggle",
+                            get = function(info)
+                                return info.handler.db.profile.hideInterruptedBy
+                            end,
+                            set = function(info, val)
+                                info.handler.db.profile.hideInterruptedBy = val
+                                info.handler:HookInterruptText()
+                            end,
+                        },
+
                         hideCastbars = {
                             order = 2.87,
                             name = L["Option_HideCastbars"],
@@ -896,7 +910,6 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                             type = "group",
                             name = L["Castbar_HighlightGroup"],
                             inline = true,
-                            hidden = function() return not (PlayerIsSpellTarget or (C_Spell and C_Spell.IsSpellCrowdControl)) end,
                             args = {
                                 highlightCastsOnMe = {
                                     order = 1,
@@ -922,7 +935,7 @@ function sArenaMixin:GetLayoutOptionsTable(layoutName)
                                     order = 2,
                                     type = "toggle",
                                     width = "full",
-                                    hidden = function() return isMidnight or not (C_Spell and C_Spell.IsSpellCrowdControl) end,
+                                    hidden = function() return isMidnight end,
                                     name = L["Castbar_HighlightCC"],
                                     desc = L["Castbar_HighlightCC_Desc"],
                                     get = function(info)
@@ -9055,12 +9068,10 @@ function sArenaMixin:BuildOptionsTable()
                                                 sortedKeys[#sortedKeys + 1] = raceKey
                                             end
                                             table.sort(sortedKeys)
-                                            if C_Spell and C_Spell.RequestLoadSpellData then
-                                                for _, raceKey in ipairs(sortedKeys) do
-                                                    local d = sArenaMixin.racialData and sArenaMixin.racialData[raceKey]
-                                                    if d and d.spellID then
-                                                        C_Spell.RequestLoadSpellData(d.spellID)
-                                                    end
+                                            for _, raceKey in ipairs(sortedKeys) do
+                                                local d = sArenaMixin.racialData and sArenaMixin.racialData[raceKey]
+                                                if d and d.spellID then
+                                                    C_Spell.RequestLoadSpellData(d.spellID)
                                                 end
                                             end
                                             for idx, raceKey in ipairs(sortedKeys) do
@@ -9596,14 +9607,14 @@ function sArenaMixin:BuildOptionsTable()
                                             if sArenaMixin:IsForceEnglish() and specID and sArenaMixin.specInfo[specID] then
                                                 return sArenaMixin.specInfo[specID].name
                                             end
-                                            if useClassIDLookup and classKey and specIndex and GetSpecializationInfoForClassID then
+                                            if useClassIDLookup and classKey and specIndex then
                                                 local classID = classIDs[classKey]
                                                 if classID then
                                                     local _, name = GetSpecializationInfoForClassID(classID, specIndex)
                                                     if name then return name end
                                                 end
                                             end
-                                            if specID and GetSpecializationInfoByID then
+                                            if specID then
                                                 local _, name = GetSpecializationInfoByID(specID)
                                                 if name then return name end
                                             end
@@ -9612,7 +9623,7 @@ function sArenaMixin:BuildOptionsTable()
 
                                         local function specIconLabel(specID, classKey, specIndex)
                                             if not specID then return "" end
-                                            if useClassIDLookup and classKey and specIndex and GetSpecializationInfoForClassID then
+                                            if useClassIDLookup and classKey and specIndex then
                                                 local classID = classIDs[classKey]
                                                 if classID then
                                                     local _, _, _, specTexture = GetSpecializationInfoForClassID(classID, specIndex)
@@ -9621,11 +9632,9 @@ function sArenaMixin:BuildOptionsTable()
                                                     end
                                                 end
                                             end
-                                            if GetSpecializationInfoByID then
-                                                local _, _, _, specTexture = GetSpecializationInfoByID(specID)
-                                                if specTexture then
-                                                    return "|T" .. specTexture .. ":14|t "
-                                                end
+                                            local _, _, _, specTexture = GetSpecializationInfoByID(specID)
+                                            if specTexture then
+                                                return "|T" .. specTexture .. ":14|t "
                                             end
                                             return ""
                                         end
@@ -9771,6 +9780,64 @@ function sArenaMixin:BuildOptionsTable()
                                     type = "description",
                                     width = "full",
                                     hidden = function(info) return info.handler:FrameSortNoteHidden() end,
+                                },
+                                trinketMessage = {
+                                    order = 0,
+                                    name = L["Option_TrinketMessage"],
+                                    type = "group",
+                                    inline = true,
+                                    get = function(info) return info.handler.db.profile.trinketMessage[info[#info]] end,
+                                    set = function(info, val)
+                                        info.handler.db.profile.trinketMessage[info[#info]] = val
+                                        info.handler:PreviewTrinketMessage()
+                                    end,
+                                    args = {
+                                        enabled = {
+                                            order = 1,
+                                            name = L["Option_TrinketMessage_Enable"],
+                                            desc = L["Option_TrinketMessage_Desc"],
+                                            type = "toggle",
+                                            width = "full",
+                                        },
+                                        scale = {
+                                            order = 2,
+                                            name = L["Size"],
+                                            type = "range",
+                                            min = 0.5,
+                                            max = 3,
+                                            step = 0.01,
+                                            isPercent = true,
+                                            disabled = function(info) return not info.handler.db.profile.trinketMessage.enabled end,
+                                        },
+                                        showTime = {
+                                            order = 2.5,
+                                            name = L["Option_TrinketMessage_ShowTime"],
+                                            desc = L["Option_TrinketMessage_ShowTime_Desc"],
+                                            type = "range",
+                                            min = 0.5,
+                                            max = 10,
+                                            step = 0.1,
+                                            disabled = function(info) return not info.handler.db.profile.trinketMessage.enabled end,
+                                        },
+                                        posX = {
+                                            order = 3,
+                                            name = L["Horizontal"],
+                                            type = "range",
+                                            min = -1000,
+                                            max = 1000,
+                                            step = 1,
+                                            disabled = function(info) return not info.handler.db.profile.trinketMessage.enabled end,
+                                        },
+                                        posY = {
+                                            order = 4,
+                                            name = L["Vertical"],
+                                            type = "range",
+                                            min = -600,
+                                            max = 600,
+                                            step = 1,
+                                            disabled = function(info) return not info.handler.db.profile.trinketMessage.enabled end,
+                                        },
+                                    },
                                 },
                                 trinketSound = {
                                     order = 1,

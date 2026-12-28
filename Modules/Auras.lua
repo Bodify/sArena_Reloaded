@@ -34,7 +34,7 @@ function sArenaFrameMixin:FindInterrupt(event, spellID, sourceName, sourceGUID)
 
         local interruptedByName = string.format("|c%s[%s]|r", colorStr, name)
         castBar.interruptedBy = interruptedByName
-        castBar.Text:SetText(interruptedByName)
+        castBar.Text:SetText(self.parent.db.profile.hideInterruptedBy and INTERRUPTED or interruptedByName)
         castBar:Show()
         C_Timer.After(1.2, function()
             if not sArenaMixin:CastBarHasCast(castBar) then
